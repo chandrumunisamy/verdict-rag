@@ -25,15 +25,11 @@
   padding: clamp(23px, 3.5vw, 48px);
 }
 .case-intro h1 {
-  font: 400 clamp(45px, 5.1vw, 74px) / 1 var(--serif);
+  font: 700 clamp(37px, 5.1vw, 69px) / 1.06 var(--sans);
   letter-spacing: -0.035em;
-  margin: 14px 0;
+  margin: 0 0 12px;
 }
-.case-intro h1 em {
-  color: var(--lime);
-  font-weight: 400;
-}
-.case-intro > p:not(.kicker) {
+.case-intro > p {
   max-width: 58ch;
   color: #dce6d8;
 }
@@ -99,7 +95,7 @@
   gap: 24px;
 }
 .section-head h2 {
-  font: 400 clamp(32px, 3.5vw, 47px) / 1.1 var(--serif);
+  font: 700 clamp(28px, 3vw, 42px) / 1.08 var(--sans);
   letter-spacing: -0.025em;
 }
 .section-head p,

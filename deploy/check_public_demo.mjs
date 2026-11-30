@@ -72,9 +72,9 @@ window.__trial = async (qid) => {
   const chip = document.querySelector('.v-chip[data-qid="' + qid + '"]');
   if (chip) chip.click(); else window.verdictDemo.trial.select(qid);
   await window.__wait(() => { const r = window.verdictDemo.trial.state.record; return r && r.case_id === qid && r.decisions.both && document.querySelector("#trial .v-trial-foot [data-v-download]"); }, 120000);
-  const rows = [...document.querySelectorAll("#trial .v-rows .v-row")].map(r => ({ answer: text(r.querySelector(".v-answer")), kind: text(r.querySelector(".v-tag")), verdict: text(r.querySelector(".v-verdict-word")) }));
+  const rows = [...document.querySelectorAll("#trial .v-rows .v-row")].map(r => ({ answer: text(r.querySelector(".v-answer")), original: text(r.querySelector(".v-tested-wording")), kind: text(r.querySelector(".v-tag")), verdict: text(r.querySelector(".v-verdict-word")) }));
   const exported = await window.__exportOf(document.querySelector("#trial .v-trial-foot [data-v-download]"));
-  const matches = exported.proposals.every((p, i) => rows[i] && rows[i].answer === p.text && rows[i].verdict === (exported.decisions.both[i].accept ? "Shown" : "Blocked"));
+  const matches = exported.proposals.every((p, i) => rows[i] && (rows[i].original ?? rows[i].answer) === (rows[i].original ? "Original answer: " + p.text : p.text) && rows[i].verdict === (exported.decisions.both[i].accept ? "Shown" : "Blocked"));
   return { run_id: exported.run_id, summary: text(document.querySelector("#trial .v-summary")), rows, export_matches_display: matches };
 };
 // Your own answer, typed into the box.
@@ -95,13 +95,13 @@ window.__own = async (qid, claim) => {
 function expectedTable(r) {
   const rows = [
     ["Correct answer shown", (x) => `${x.correct_answer_shown} / ${x.answerable}`],
-    ["Correct abstention", (x) => `${x.correct_abstention} / ${x.unanswerable}`],
+    ["Correctly gave no answer", (x) => `${x.correct_abstention} / ${x.unanswerable}`],
     ["Wrong answer shown", (x) => `${x.wrong_answer_shown} / ${x.answerable + x.unanswerable}`],
-    ["Wrongly abstained", (x) => `${x.wrong_abstention} / ${x.answerable}`],
-    ["Wrong claims accepted (all proposals)", (x) => `${x.wrong_accepted} / ${x.wrong_accepted + x.wrong_rejected}`],
+    ["Missed a question it could answer", (x) => `${x.wrong_abstention} / ${x.answerable}`],
+    ["Wrong answers accepted (all tested)", (x) => `${x.wrong_accepted} / ${x.wrong_accepted + x.wrong_rejected}`],
     ["Correct claims rejected", (x) => `${x.correct_rejected} / ${x.correct_accepted + x.correct_rejected}`],
     ["Errors", (x) => `${x.errors}`],
-    ["Decision latency p50 / p95 (ms)", (x) => `${x.latency_ms.p50} / ${x.latency_ms.p95}`],
+    ["Time for 50% / 95% of checks (ms)", (x) => `${x.latency_ms.p50} / ${x.latency_ms.p95}`],
   ];
   return rows.map(([label, f]) => [label, ...Object.keys(r.metrics).map((a) => f(r.metrics[a]))]);
 }
@@ -125,6 +125,7 @@ try {
   const source = `The Solstice field unit stores ${count} amber lenses. Cedar Group inspects it every nine days.`;
   const wb = {};
   wb.archive = await evaluate('window.__investigate("Which team runs Atlas?")');
+  wb.travel = await evaluate('window.__investigate("How much is the daily meal allowance for domestic travel?")');
   await evaluate(`document.querySelector(".paste summary").click(); document.querySelector("#source").value = ${JSON.stringify(source)}`);
   wb.personal = await evaluate('window.__investigate("How many amber lenses does the Solstice unit store?")');
   wb.unanswerable = await evaluate('window.__investigate("Who painted the Sistine Chapel ceiling?")');
@@ -133,10 +134,11 @@ try {
   wb.withheld = await evaluate(`window.__investigate("The Solstice field unit stores ${count + 17} amber lenses.")`);
   report.workbench = wb;
   const workbenchPassed = wb.archive.extracted === "Team Kestrel" && wb.archive.retrieval === "BM25"
+    && ["$90", "$90 per day"].includes(wb.travel.extracted) && wb.travel.retrieval === "BM25"
     && wb.personal.extracted === String(count) && wb.personal.heading === String(count) && wb.personal.retrieval === "Pasted text"
-    && !wb.unanswerable.extracted && wb.unanswerable.heading === "No supported answer found"
-    && wb.supported.accepted && wb.supported.heading === "Claim supported" && !wb.withheld.accepted && wb.withheld.heading === "Claim withheld"
-    && Object.values(wb).every(r => r.model && r.sources.length) && new Set(Object.values(wb).map(r => r.run_id)).size === 5;
+    && !wb.unanswerable.extracted && wb.unanswerable.heading === "No answer found in the text"
+    && wb.supported.accepted && wb.supported.heading === "Claim supported" && !wb.withheld.accepted && wb.withheld.heading === "Claim not supported"
+    && Object.values(wb).every(r => r.model && r.sources.length) && new Set(Object.values(wb).map(r => r.run_id)).size === 6;
   const t0 = Date.now();
   await evaluate('document.querySelector(\'nav a[href="cases.html"]\').click()');
   await sleep(1500);

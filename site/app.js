@@ -84,11 +84,11 @@ worker.onerror = (event) => {
 // ---------------------------------------------------------------- header status
 function paintStatus() {
   const s = backend.state, el = $("#status");
-  let text = "Starting Python in your browser", cls = "";
-  if (s.error && !s.ready) { text = "Browser runtime unavailable"; cls = "is-bad"; }
-  else if (s.model) { text = "Live in your browser"; cls = "is-live"; }
-  else if (s.error) { text = "Rules ready · NLI unavailable"; cls = "is-bad"; }
-  else if (s.ready) text = "Rules ready · Loading NLI" + (s.progress == null ? "" : ` ${Math.round(s.progress * 100)}%`);
+  let text = "Getting the checks ready…", cls = "";
+  if (s.error && !s.ready) { text = "Could not start the checks"; cls = "is-bad"; }
+  else if (s.model) { text = "Checks ready"; cls = "is-live"; }
+  else if (s.error) { text = "Only the rules are available"; cls = "is-bad"; }
+  else if (s.ready) text = "Loading the model…" + (s.progress == null ? "" : ` ${Math.round(s.progress * 100)}%`);
   el.className = "status " + cls;
   el.querySelector("span").textContent = text;
   el.title = s.error || (s.model ? `Python ${facts.timings.python} s, model ${facts.timings.model} s after page load` : "");
@@ -99,8 +99,8 @@ const params = new URLSearchParams(location.search);
 const trial = UI.mountTrial($("#trial"), backend, {
   sourceLabel: "Recorded source",
   featured: [
-    { qid: "q28", label: "Travel per diem" }, { qid: "q21", label: "Outage length" }, { qid: "q35", label: "Mk3 top speed" },
-    { qid: "q19", label: "Speed under load" }, { qid: "q02", label: "Charge time" }, { qid: "q09", label: "Atlas language" },
+    { qid: "q28", label: "Daily travel allowance" }, { qid: "q21", label: "Outage duration" }, { qid: "q35", label: "Mk3 top speed" },
+    { qid: "q19", label: "Speed under load" }, { qid: "q02", label: "Charge time" }, { qid: "q09", label: "Atlas programming language" },
   ],
   initial: params.get("q") || "q28",
   onSelect(qid) { history.replaceState(null, "", qid === "q28" ? location.pathname + location.hash : `?q=${qid}${location.hash}`); },
@@ -112,9 +112,9 @@ const batch = UI.mountBatch($("#batch-root"), backend, {
 
 // ---------------------------------------------------------------- recorded benchmark
 (async () => {
-  const builds = [["browser", "Browser model", "data/benchmark_browser.json"], ["server", "Server model", "data/benchmark.json"]];
+  const builds = [["browser", "In the browser", "data/benchmark_browser.json"], ["server", "On the server", "data/benchmark.json"]];
   const loaded = (await Promise.all(builds.map(async ([k, label, url]) => [k, label, await getJSON(url)]))).filter(([, , b]) => b);
-  if (!loaded.length) { $("#bench").textContent = "No recorded benchmark in this build."; return; }
+  if (!loaded.length) { $("#bench").textContent = "Past test results are unavailable."; return; }
   const show = (k) => {
     const [, , b] = loaded.find((x) => x[0] === k);
     $("#bench").innerHTML = UI.renderBenchmark(b);

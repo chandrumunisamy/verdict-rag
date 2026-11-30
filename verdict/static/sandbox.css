@@ -76,7 +76,7 @@
 .v-picker[open] { display: flex; flex-direction: column; }
 .v-picker::backdrop { background: #10251bc4; }
 .v-picker-top { display: flex; align-items: center; justify-content: space-between; padding: 21px 22px 14px; gap: 12px; }
-.v-picker-top h2 { margin: 0; font: 400 32px/1.1 var(--serif, Georgia, serif); letter-spacing: -.035em; }
+.v-picker-top h2 { margin: 0; font: 700 28px/1.1 var(--sans, system-ui, sans-serif); letter-spacing: -.035em; }
 .v-picker-close {
   display: grid; place-items: center; background: var(--v-surface-2); border: 1px solid var(--v-border);
   border-radius: 50%; color: var(--v-text); height: 36px; width: 36px; font: 22px/1 sans-serif; cursor: pointer;
@@ -128,7 +128,7 @@
 .v-source-preview { margin: 24px 7px 0; border-top: 1px solid var(--v-border); padding-top: 17px; }
 .v-source-label { color: var(--v-muted); font: 11px/1.4 var(--v-mono); text-transform: uppercase; letter-spacing: .04em; }
 .v-source-preview strong { display: block; margin: 7px 0; font-size: 14px; line-height: 1.35; }
-.v-source-preview blockquote { margin: 0 0 10px; font: 14px/1.45 Georgia, serif; color: var(--v-muted); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.v-source-preview blockquote { margin: 0 0 10px; font: 14px/1.45 var(--sans, system-ui, sans-serif); color: var(--v-muted); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .v-source-preview .v-link { font-size: 12px; }
 /* Each worksheet adapts to its own width, including in the local app. */
 .v-rows, .v-own-rows, .v-case-body {
@@ -193,8 +193,9 @@
 .v-checks .is-no svg { color: var(--v-bad); }
 .v-detail blockquote {
   margin: 12px 0 0; padding: 0 0 0 10px; border-inline-start: 1px solid var(--v-border-strong);
-  color: var(--v-text); font: 16px/1.42 Georgia, "Times New Roman", serif; overflow-wrap: anywhere;
+  color: var(--v-text); font: 15px/1.5 var(--sans, system-ui, sans-serif); overflow-wrap: anywhere;
 }
+.v-tested-wording { grid-column: 1 / -1; margin: 0; color: var(--v-muted); font-size: 13px; }
 .v-detail cite { display: block; margin-top: 4px; font: normal 12px/1.4 "Segoe UI", system-ui, sans-serif; color: var(--v-muted); }
 .v-probs { display: flex; height: 6px; overflow: hidden; background: var(--v-border); }
 .v-probs i { display: block; height: 100%; }

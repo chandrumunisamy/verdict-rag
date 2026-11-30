@@ -155,18 +155,18 @@ async function investigate({ mode, query, source }) {
     retrieval: source == null ? "BM25" : "Pasted text", model: null, answer: null };
   if (evidence.length) {
     const config = mode === "ask" ? manifest.reader : manifest.model;
-    post({ type: "stage", text: mode === "ask" ? "Opening the QA reader…" : "Opening the claim verifier…" });
+    post({ type: "stage", text: "Getting the model ready…" });
     record.model = { repo: config.repo, revision: config.revision, dtype: config.dtype };
     if (mode === "ask") {
       readerPromise ??= import("./reader.js").then(({ loadReader }) =>
         loadReader(config, reportDownload(config, "reader-progress"))).catch((e) => { readerPromise = null; throw e; });
       const read = await readerPromise;
-      post({ type: "stage", text: "Reading the retrieved passages…" });
+      post({ type: "stage", text: "Reading the text…" });
       record.answer = await read(query, evidence);
     } else {
       verifierPromise ??= loadModel().catch((e) => { verifierPromise = null; throw e; });
       await verifierPromise;
-      post({ type: "stage", text: "Checking the claim against the evidence…" });
+      post({ type: "stage", text: "Checking whether the text supports the claim…" });
       record.decisions = await invoke("check_js", query, JSON.stringify(evidence));
       if (record.decisions.both.error) throw new Error(record.decisions.both.error);
     }

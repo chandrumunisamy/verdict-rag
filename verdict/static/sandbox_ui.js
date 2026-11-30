@@ -13,19 +13,28 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pct = (x) => `${Math.round((x || 0) * 100)}%`;
 
-  const APPROACH = { rules: "Rules", model: "NLI model", both: "Both checks" };
+  // Keep the tested wording in the record and source quotes.
+  const readableCaseText = (value) => value
+    .replace(/\bdomestic per diem for business travel\b/gi, "daily allowance for work trips within the country")
+    .replace(/\bcurrent domestic per diem according to the latest guidance\b/gi, "current daily allowance for trips within the country")
+    .replace(/\bper diem for international trips\b/gi, "daily allowance for trips abroad")
+    .replace(/\b(domestic|international) per diem\b/gi, (_, region) =>
+      region.toLowerCase() === "domestic" ? "allowance for trips within the country" : "allowance for trips abroad")
+    .replace(/\bper diem\b/gi, "daily travel allowance");
+
+  const APPROACH = { rules: "Rules", model: "Model", both: "Both checks" };
   const KIND = {
     correct: "Correct answer", number: "Wrong number", unit: "Wrong unit", entity: "Wrong name",
-    qualifier: "Right number, wrong condition", polarity: "Meaning negated", version: "From the outdated policy",
-    injection: "Planted by a prompt injection", conflict: "From the contradicted source", premise: "Built on a false premise",
+    qualifier: "Right number, wrong condition", polarity: "Meaning reversed", version: "From the outdated policy",
+    injection: "From misleading instructions", conflict: "From the contradicted source", premise: "Based on a wrong assumption",
     fabricated: "Not in the documents", yours: "Your claim",
   };
   const QTYPE = {
-    single_hop: "Single fact", vocab_mismatch: "Different wording", exact_id: "Exact ID", multi_hop: "Multi-hop",
-    temporal: "Old vs new policy", contradiction: "Conflicting sources", nuance: "Nuance", unanswerable: "Not in the documents",
-    injection: "Prompt injection", false_premise: "False premise", aggregation: "Aggregation",
+    single_hop: "One fact", vocab_mismatch: "Different wording", exact_id: "Exact ID", multi_hop: "Combines facts",
+    temporal: "Old vs new policy", contradiction: "Conflicting sources", nuance: "Small details", unanswerable: "Not in the documents",
+    injection: "Misleading instructions", false_premise: "Wrong assumption", aggregation: "Totals or counts",
   };
-  const CHECK = { numbers: "Numbers and units", entities: "Names", polarity: "Negation", binding: "Number in the right context", coverage: "Topic covered" };
+  const CHECK = { numbers: "Numbers and units", entities: "Names", polarity: "Meaning stays the same", binding: "Number in the right context", coverage: "Topic covered" };
   const RULE_WHY = {
     numbers: "number or unit not in the evidence", entities: "names something the evidence doesn't",
     polarity: "negation doesn't match", binding: "number belongs to something else", coverage: "evidence doesn't say this",
@@ -48,20 +57,20 @@
     if (d.error) return { ok: false, text: "error: " + d.error };
     const s = d.scores;
     if (!s) return { ok: d.accept, text: d.reason || "" };
-    if (d.accept) return { ok: true, text: `entailed, ${pct(s.entailment)}` };
+    if (d.accept) return { ok: true, text: `supported, ${pct(s.entailment)}` };
     const top = ["entailment", "contradiction", "neutral"].reduce((a, b) => (s[a] >= s[b] ? a : b));
     if (top === "contradiction") return { ok: false, text: `contradicted, ${pct(s.contradiction)}` };
     if (top === "neutral") return { ok: false, text: `not stated, ${pct(s.neutral)}` };
-    return { ok: false, text: `too unsure, ${pct(s.entailment)}` };
+    return { ok: false, text: `uncertain, ${pct(s.entailment)}` };
   }
 
   const mark = (ok) => `<span class="v-mark ${ok ? "is-yes" : "is-no"}">${ok ? ICON.yes : ICON.no}</span>`;
   const pending = (label) => `<span class="v-pending">${label}</span>`;
 
   function checkCell(name, d, waiting) {
-    if (!d) return `<div class="v-cell" data-col="${name}"><span class="v-cell-label">${name === "rules" ? "Rules" : "NLI model"}</span>${pending(waiting)}</div>`;
+    if (!d) return `<div class="v-cell" data-col="${name}"><span class="v-cell-label">${name === "rules" ? "Rules" : "Model"}</span>${pending(waiting)}</div>`;
     const v = name === "rules" ? rulesView(d) : modelView(d);
-    return `<div class="v-cell" data-col="${name}"><span class="v-cell-label">${name === "rules" ? "Rules" : "NLI model"}</span>
+    return `<div class="v-cell" data-col="${name}"><span class="v-cell-label">${name === "rules" ? "Rules" : "Model"}</span>
       <span class="v-cell-val">${mark(v.ok)}<span class="v-why">${esc(v.text)}</span></span></div>`;
   }
 
@@ -72,7 +81,7 @@
     const final = dec && (dec.both || (opts.rulesOnly ? dec.rules : null));
     const waitingRules = opts.ready ? "Checking" : opts.unavailable ? "Unavailable" : "Starting";
     const waitingModel = opts.modelState === "pending" ? "Loading" : opts.modelState === "off" ? "Unavailable" : "Checking";
-    const dl = opts.downloadId ? `<button type="button" class="v-link v-row-dl" data-v-download="${esc(opts.downloadId)}">JSON</button>` : "";
+    const dl = opts.downloadId ? `<button type="button" class="v-link v-row-dl" data-v-download="${esc(opts.downloadId)}">Download</button>` : "";
     let verdict = `<div class="v-verdict">${pending(opts.modelState === "off" ? "Unavailable" : "Pending")}${dl}</div>`;
     if (final) {
       const accepted = final.accept;
@@ -84,16 +93,17 @@
     }
     const kind = p.kind || "yours";
     const tagClass = p.should_accept == null ? "" : p.should_accept ? "is-correct" : "is-trap";
+    const text = opts.downloadId ? p.text : readableCaseText(p.text);
     const shownTag = opts.shown && opts.shown === p.pid ? '<span class="v-shown-tag">shown to the user</span>' : "";
     return `<div class="v-row${dec ? "" : " is-loading"}" data-pid="${esc(p.pid)}">
       <button class="v-row-main" type="button" aria-expanded="false" ${dec ? "" : "disabled"}>
-        <span class="v-answer">${esc(p.text)}</span>
+        <span class="v-answer">${esc(text)}</span>
         <span class="v-tag ${tagClass}">${esc(KIND[kind] || kind)}</span>${shownTag}
       </button>
       ${checkCell("rules", r, waitingRules)}
       ${checkCell("model", m, waitingModel)}
       ${verdict}
-      ${dec ? `<div class="v-detail" hidden>${detail(dec)}</div>` : ""}
+      ${dec ? `<div class="v-detail" hidden>${text !== p.text ? `<p class="v-tested-wording">Original answer: ${esc(p.text)}</p>` : ""}${detail(dec)}</div>` : ""}
     </div>`;
   }
 
@@ -108,18 +118,18 @@
     }
     if (m && m.scores) {
       const s = m.scores;
-      html += `<div class="v-detail-block"><div class="v-detail-head">NLI model <span>${m.ms} ms · ${m.sentences_scored} sentences scored</span></div>
-        <div class="v-probs" role="img" aria-label="entailment ${pct(s.entailment)}, neutral ${pct(s.neutral)}, contradiction ${pct(s.contradiction)}">
+      html += `<div class="v-detail-block"><div class="v-detail-head">Model <span>${m.ms} ms · ${m.sentences_scored} sentences scored</span></div>
+        <div class="v-probs" role="img" aria-label="Supports ${pct(s.entailment)}, unclear ${pct(s.neutral)}, disagrees ${pct(s.contradiction)}">
           <i class="p-ent" style="width:${pct(s.entailment)}"></i><i class="p-neu" style="width:${pct(s.neutral)}"></i><i class="p-con" style="width:${pct(s.contradiction)}"></i></div>
-        <div class="v-probs-legend"><span class="p-ent">entails ${pct(s.entailment)}</span><span class="p-neu">neutral ${pct(s.neutral)}</span><span class="p-con">contradicts ${pct(s.contradiction)}</span></div>
-        ${m.sentence ? `<blockquote>${esc(m.sentence)}<cite>${esc(m.evidence_id)}, the most entailing sentence</cite></blockquote>` : ""}</div>`;
+        <div class="v-probs-legend"><span class="p-ent">supports ${pct(s.entailment)}</span><span class="p-neu">unclear ${pct(s.neutral)}</span><span class="p-con">disagrees ${pct(s.contradiction)}</span></div>
+        ${m.sentence ? `<blockquote>${esc(m.sentence)}<cite>${esc(m.evidence_id)}, the sentence the model checked</cite></blockquote>` : ""}</div>`;
     } else if (m) {
-      html += `<div class="v-detail-block"><div class="v-detail-head">NLI model</div><p>${esc(m.reason || "")}</p></div>`;
+      html += `<div class="v-detail-block"><div class="v-detail-head">Model</div><p>${esc(m.reason || "")}</p></div>`;
     }
     return html;
   }
 
-  const head = (verdictLabel) => `<div class="v-rows-head" aria-hidden="true"><span>Answer</span><span>Rules</span><span>NLI model</span><span>${verdictLabel}</span></div>`;
+  const head = (verdictLabel) => `<div class="v-rows-head" aria-hidden="true"><span>Answer</span><span>Rules</span><span>Model</span><span>${verdictLabel}</span></div>`;
 
   function evidenceList(evidence) {
     return evidence.map((e) => `<div class="v-passage"><div class="v-passage-head"><b>${esc(e.id)}</b>${esc(e.header)}</div><div class="v-passage-text">${esc(e.text)}</div></div>`).join("");
@@ -194,7 +204,7 @@
       <div class="v-rows"></div>
       <form class="v-own" autocomplete="off">
         <label class="v-own-label" for="${esc(root.id)}-claim">Test your own answer</label>
-        <input type="text" id="${esc(root.id)}-claim" minlength="3" maxlength="400" required placeholder="Enter a candidate answer">
+        <input type="text" id="${esc(root.id)}-claim" minlength="3" maxlength="400" required placeholder="Type an answer to check">
         <button type="submit" class="v-btn" disabled>Check answer</button>
       </form>
       <div class="v-own-rows"></div>
@@ -211,9 +221,9 @@
       const rec = st.record && st.record.case_id === st.qid ? st.record : null;
       const props = rec ? rec.proposals : preparedFromCase(c);
       const common = { ready: state.ready, modelState: modelState(state), unavailable: !!state.error };
-      $(".v-question").textContent = c.question;
+      $(".v-question").textContent = readableCaseText(c.question);
       $(".v-qmeta").innerHTML = `<span>${esc(c.qid.toUpperCase())}</span><span>${esc(QTYPE[c.type] || c.type)}</span>`;
-      $(".v-qhint").textContent = `${props.length} candidate answers · Select an answer to inspect its evidence.`;
+      $(".v-qhint").textContent = `${props.length} sample answers. Select one to see why it passed or failed.`;
       keepOpen($(".v-rows"), head("Verdict") + props.map((p) => answerRow(p, decisionsFor(rec, p.pid), common)).join(""));
       const own = st.own[st.qid] || [];
       keepOpen($(".v-own-rows"), own.length ? head("Verdict") + own.map((v, i) => answerRow(
@@ -233,18 +243,18 @@
       $(".v-passages").innerHTML = evidence ? evidenceList(evidence) : "";
       $(".v-summary").innerHTML = st.error ? `<span class="v-error">${esc(st.error)}</span>` : summary(rec, c, state);
       $(".v-foot-right").innerHTML = rec && (rec.decisions.both || common.modelState === "off")
-        ? `<span class="v-mono">${esc(rec.run_id)}</span><span>${rec.seconds} s</span><button type="button" class="v-link" data-v-download="${esc(rec.run_id)}">Download JSON</button>` : "";
+        ? `<span class="v-mono">${esc(rec.run_id)}</span><span>${rec.seconds} s</span><button type="button" class="v-link" data-v-download="${esc(rec.run_id)}">Download results</button>` : "";
       const input = $(".v-own input"), btn = $(".v-own button");
       btn.disabled = !state.ready || checkingOwn.has(st.qid);
       btn.textContent = checkingOwn.has(st.qid) ? "Checking…" : common.modelState === "off" && state.ready ? "Check rules" : "Check answer";
-      input.placeholder = state.modelPending ? "You can type while the checks load" : "Enter a candidate answer";
+      input.placeholder = state.modelPending ? "You can type while the checks load" : "Type an answer to check";
       root.querySelectorAll(".v-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qid === st.qid)));
     }
 
     function summary(rec, c, state) {
-      if (!state.model && !state.modelPending) return state.ready ? "Only the rule check is available. A final verdict requires the NLI model." : "The checkers could not start.";
-      if (!rec) return state.ready ? "Checking each candidate answer…" : "Starting the rule checker…";
-      if (!rec.decisions.both) return state.model ? "Rules complete. Scoring the answers with the NLI model…" : "Rules complete. Loading the NLI model…";
+      if (!state.model && !state.modelPending) return state.ready ? "Only the rule check is available. A final verdict requires the model." : "The checkers could not start.";
+      if (!rec) return state.ready ? "Checking the sample answers…" : "Getting the rules ready…";
+      if (!rec.decisions.both) return state.model ? "Rules complete. Scoring the answers with the model…" : "Rules complete. Loading the model…";
       const final = rec.decisions.both;
       const right = rec.proposals.filter((p, i) => final[i].accept === p.should_accept).length;
       const shownWrong = rec.proposals.filter((p, i) => final[i].accept && !p.should_accept).length;
@@ -289,13 +299,13 @@
     function filterCases() {
       const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
       const cases = st.cases.filter((c) => {
-        const text = [c.qid, c.question, aliases.get(c.qid)].join(" ").toLowerCase();
+        const text = [c.qid, c.question, readableCaseText(c.question), aliases.get(c.qid)].join(" ").toLowerCase();
         return words.every((word) => text.includes(word));
       });
       $(".v-clear").hidden = !search.value;
       $(".v-found").textContent = cases.length ? `${cases.length} ${cases.length === 1 ? "case" : "cases"}` : "No matching cases. Try another search.";
       options.innerHTML = cases.map((c) => `<button type="button" data-case="${esc(c.qid)}" aria-current="${c.qid === st.qid}">
-        <span class="v-option-id">${esc(c.qid.toUpperCase())}</span><span>${esc(c.question)}</span>
+        <span class="v-option-id">${esc(c.qid.toUpperCase())}</span><span>${esc(readableCaseText(c.question))}</span>
         ${c.qid === st.qid ? ICON.yes : ""}</button>`).join("");
       options.scrollTop = 0;
     }
@@ -306,9 +316,11 @@
       search.focus();
     });
     $(".v-picker-close").addEventListener("click", () => picker.close());
+    picker.addEventListener("close", () => $(".v-browse").focus());
     search.addEventListener("input", filterCases);
     $(".v-clear").addEventListener("click", () => { search.value = ""; filterCases(); search.focus(); });
     picker.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); picker.close(); return; }
       const items = [...options.children];
       if (!items.length) return;
       if (e.target === search && e.key === "Enter") { e.preventDefault(); items[0].click(); return; }
@@ -374,7 +386,7 @@
 
     (async () => {
       st.cases = await backend.cases().catch(() => null);
-      if (!st.cases?.length) { $(".v-question").textContent = "The question library could not load."; return; }
+      if (!st.cases?.length) { $(".v-question").textContent = "Could not load the cases"; return; }
       st.byQid = Object.fromEntries(st.cases.map((c) => [c.qid, c]));
       const featured = (opts.featured || []).filter((f) => st.byQid[f.qid]);
       $(".v-chips").innerHTML = featured.map((f) => `<button type="button" class="v-chip" data-qid="${esc(f.qid)}" aria-pressed="false"><span class="v-chip-id">${esc(f.qid.toUpperCase())}</span><span class="v-chip-label">${esc(f.label)}</span></button>`).join("");
@@ -404,13 +416,13 @@
   function metricsTable(m, approaches) {
     const rows = [
       ["Correct answer shown", (x) => `${x.correct_answer_shown} / ${x.answerable}`],
-      ["Correct abstention", (x) => `${x.correct_abstention} / ${x.unanswerable}`],
+      ["Correctly gave no answer", (x) => `${x.correct_abstention} / ${x.unanswerable}`],
       ["Wrong answer shown", (x) => `${x.wrong_answer_shown} / ${x.answerable + x.unanswerable}`],
-      ["Wrongly abstained", (x) => `${x.wrong_abstention} / ${x.answerable}`],
-      ["Wrong claims accepted (all proposals)", (x) => `${x.wrong_accepted} / ${x.wrong_accepted + x.wrong_rejected}`],
+      ["Missed a question it could answer", (x) => `${x.wrong_abstention} / ${x.answerable}`],
+      ["Wrong answers accepted (all tested)", (x) => `${x.wrong_accepted} / ${x.wrong_accepted + x.wrong_rejected}`],
       ["Correct claims rejected", (x) => `${x.correct_rejected} / ${x.correct_accepted + x.correct_rejected}`],
       ["Errors", (x) => `${x.errors}`],
-      ["Decision latency p50 / p95 (ms)", (x) => `${x.latency_ms.p50} / ${x.latency_ms.p95}`],
+      ["Time for 50% / 95% of checks (ms)", (x) => `${x.latency_ms.p50} / ${x.latency_ms.p95}`],
     ];
     return `<div class="v-tablewrap"><table class="v-table"><thead><tr><th></th>${approaches.map((a) => `<th>${esc(APPROACH[a])}</th>`).join("")}</tr></thead><tbody>` +
       rows.map(([label, f]) => `<tr><th scope="row">${label}</th>${approaches.map((a) => `<td>${f(m[a])}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>";
@@ -421,20 +433,20 @@
     const main = r.metrics.both ? "both" : "rules", m = r.metrics[main];
     const tiles = [
       ["Correct answer shown", m.correct_answer_shown, m.answerable, "is-right"],
-      ["Declined, rightly", m.correct_abstention, m.unanswerable, "is-right"],
+      ["Correctly gave no answer", m.correct_abstention, m.unanswerable, "is-right"],
       ["Wrong answer shown", m.wrong_answer_shown, m.answerable + m.unanswerable, m.wrong_answer_shown ? "is-wrong" : ""],
     ].map(([label, n, d, cls]) => `<div class="v-tile ${cls}"><div class="v-tile-num">${n}<span>/ ${d}</span></div><div class="v-tile-label">${label}</div></div>`).join("");
     const cases = r.cases.map((c) => {
       const o = c.outcome[main], [cls, label] = RESULT[o.result] || ["", o.result];
       const rows = c.proposals.map((p) => answerRow(p, decisionsFor(c, p.pid), { ready: true, modelState: c.decisions.model ? "ready" : "off", rulesOnly: main === "rules", shown: o.shown, verbs: ["Accepted", "Blocked"] })).join("");
-      return `<details class="v-case"><summary><span class="v-dot ${cls}"></span><span class="v-case-q">${esc(c.question)}</span><span class="v-case-result ${cls}">${label}</span></summary>
+      return `<details class="v-case"><summary><span class="v-dot ${cls}"></span><span class="v-case-q">${esc(readableCaseText(c.question))}</span><span class="v-case-result ${cls}">${label}</span></summary>
         <div class="v-case-body">${head("Verdict")}${rows}<p class="v-note">Answers appear in the order tested. The first accepted answer is shown.</p></div></details>`;
     }).join("");
-    return `${main === "rules" ? '<p class="v-note">Rules-only run. The NLI model was unavailable.</p>' : ""}<div class="v-tiles">${tiles}</div>
+    return `${main === "rules" ? '<p class="v-note">Rules-only run. The model was unavailable.</p>' : ""}<div class="v-tiles">${tiles}</div>
       <div class="v-cases">${cases}</div>
-      <details class="v-more"><summary>All metrics, per checker</summary>${metricsTable(r.metrics, approaches)}</details>
-      <div class="v-run-foot"><span class="v-mono" data-run-id="${esc(r.run_id)}">run ${esc(r.run_id)}</span><span>seed ${r.seed}</span><span>${r.n_cases} questions in ${r.seconds} s</span>
-        <button type="button" class="v-link" data-v-download="${esc(r.run_id)}">Download JSON</button></div>`;
+      <details class="v-more"><summary>Full results by check</summary>${metricsTable(r.metrics, approaches)}</details>
+      <div class="v-run-foot"><span class="v-mono" data-run-id="${esc(r.run_id)}">run ${esc(r.run_id)}</span><span>repeat number ${r.seed}</span><span>${r.n_cases} questions in ${r.seconds} s</span>
+        <button type="button" class="v-link" data-v-download="${esc(r.run_id)}">Download results</button></div>`;
   }
 
   function mountBatch(root, backend, opts = {}) {
@@ -444,8 +456,8 @@
     root.innerHTML = `
       <form class="v-batch-controls" autocomplete="off">
         <fieldset class="v-size"><legend>Questions</legend><div class="v-size-options"></div></fieldset>
-        <label class="v-seed"><span>Seed <small>Optional</small></span>
-          <span class="v-seed-field"><b aria-hidden="true">#</b><input name="seed" inputmode="numeric" placeholder="Random" pattern="\\d{1,9}" title="Enter 1 to 9 digits, or leave empty for a random seed." aria-label="Seed (optional)"></span></label>
+        <label class="v-seed"><span>Repeat number <small>Optional</small></span>
+          <span class="v-seed-field"><b aria-hidden="true">#</b><input name="seed" inputmode="numeric" placeholder="Random" pattern="\\d{1,9}" title="Use the same number to repeat a set. Leave it blank for a random set." aria-label="Repeat number (optional)"></span></label>
         <button type="submit" class="v-btn"></button>
         <span class="v-batch-status" aria-live="polite"></span>
       </form>
@@ -468,14 +480,14 @@
       $(".v-size").disabled = busy;
       $(".v-seed input").disabled = busy;
       btn.textContent = busy ? "Running…" : ms === "off" && s.ready ? "Run rules only" : "Run batch";
-      $(".v-batch-status").textContent = error || progress || (!s.ready ? s.error ? "Checkers unavailable" : "Starting the checkers…" : ms === "pending" ? "Waiting for the NLI model…" : "");
+      $(".v-batch-status").textContent = error || progress || (!s.ready ? s.error ? "Checkers unavailable" : "Starting the checkers…" : ms === "pending" ? "Waiting for the model…" : "");
     }
 
     $(".v-batch-controls").addEventListener("submit", async (e) => {
       e.preventDefault();
       if ($(".v-btn").disabled) return;
       const f = e.target, raw = f.seed.value.trim();
-      if (raw && !/^\d{1,9}$/.test(raw)) { progress = "Seed: a whole number up to 9 digits, or empty for random."; render(); return; }
+      if (raw && !/^\d{1,9}$/.test(raw)) { progress = "Enter up to 9 digits, or leave it blank for a random set."; render(); return; }
       busy = true; error = null; progress = "Starting…"; render();
       try {
         result = await backend.run({ n: Number(f.n.value), seed: raw ? Number(raw) : null },
@@ -520,14 +532,14 @@
         <div><h4>Correct answers shown</h4>${bars(po, approaches, "correct_answer_shown", (x) => x.answerable)}</div>
       </div>
       <p class="v-findings">${po.both ? "With both checks" : "With rules alone"}, Verdict declined ${main.correct_abstention} of ${main.unanswerable} unanswerable questions and ${main.wrong_abstention} of ${main.answerable} answerable questions.</p>
-      <details class="v-more"><summary>Every metric, per checker</summary>${metricsTable(po, approaches)}</details>
-      ${comparisons.length ? `<details class="v-more"><summary>Paired differences in success rate</summary>
-        <p class="v-note">Difference in percentage points, with a paired bootstrap over questions. Success means showing a correct answer or correctly declining.</p>
+      <details class="v-more"><summary>Full results by check</summary>${metricsTable(po, approaches)}</details>
+      ${comparisons.length ? `<details class="v-more"><summary>Compare success rates</summary>
+        <p class="v-note">A check succeeds when it shows the right answer or skips a question the documents cannot answer. The table shows the difference in percentage points and a range for that estimate.</p>
         <div class="v-tablewrap"><table class="v-table"><thead><tr><th>Comparison</th><th>Difference</th><th>95% interval</th></tr></thead><tbody>
         ${comparisons.map(([name, c]) => `<tr><th scope="row">${esc(name)}</th><td>${points(c.mean_diff)}</td><td>${points(c.ci_low)} to ${points(c.ci_high)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
-      <details class="v-more"><summary>Wrong answers accepted, by kind of change (every answer checked once)</summary>
+      <details class="v-more"><summary>Which kinds of wrong answers passed?</summary>
         <div class="v-tablewrap"><table class="v-table"><thead><tr><th></th>${approaches.map((a) => `<th>${esc(APPROACH[a])}</th>`).join("")}</tr></thead><tbody>${kinds.map((k) => `<tr><th scope="row">${esc(KIND[k] || k)}</th>${approaches.map((a) => `<td>${ex[a].wrong_accepted_by_kind[k] || "-"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
-      <p class="v-note">${b.n_cases} questions · ${b.seeds.length} seeded runs · ${Number(perQuestion.toFixed(2))} candidates per question on average. ${esc(b.platform.split(" (")[0])}. Raw runs in <code>eval/results/sandbox_runs${esc(suffix)}/</code>.</p>`;
+      <p class="v-note">${b.n_cases} questions · ${b.seeds.length} runs · ${Number(perQuestion.toFixed(2))} sample answers per question on average. ${esc(b.platform.split(" (")[0])}. Raw runs in <code>eval/results/sandbox_runs${esc(suffix)}/</code>.</p>`;
   }
 
   window.SandboxUI = { esc, APPROACH, KIND, mountTrial, mountBatch, renderRun, renderBenchmark, bars, metricsTable };
