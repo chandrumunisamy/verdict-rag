@@ -3,164 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Verdict — Answer inspector</title>
-<meta name="description" content="Inspect how a rule checker and an inference model verify RAG answers against source passages. Run a case in your browser and read the evidence behind each decision.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%232953cf' d='M1 10h6l5 10L23 2h7L12 31z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="sandbox.css">
-<style>
-* { box-sizing: border-box; }
-:root {
-  --shell-ink: #12213d;
-  --mint: #a8efce;
-  --display: Georgia, "Times New Roman", serif;
-  color-scheme: light dark;
-}
-body { margin: 0; background: var(--v-bg); color: var(--v-text); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
-a { color: var(--v-accent); text-underline-offset: .23em; }
-:focus-visible { outline: 3px solid var(--v-accent); outline-offset: 3px; }
-[hidden] { display: none !important; }
-.wrap { width: min(100% - 88px, 1280px); margin-inline: auto; }
-.skip { position: absolute; left: 8px; top: -5em; z-index: 4; background: var(--v-surface); padding: 8px; }
-.skip:focus { top: 5px; }
-.top { background: var(--v-surface); border-bottom: 1px solid var(--v-border); }
-.top .wrap { min-height: 62px; display: flex; align-items: center; gap: 36px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 25px; font-weight: 750; line-height: 1; letter-spacing: -.055em; }
-.top a, footer a { color: var(--v-text); text-decoration: none; }
-.brand i { display: block; width: 26px; height: 27px; background: var(--v-accent); clip-path: polygon(0 32%, 23% 32%, 42% 69%, 85% 0, 100% 0, 100% 15%, 42% 100%); }
-.top nav { display: flex; align-self: stretch; gap: 24px; margin-left: auto; }
-.top nav a, .source-link { display: inline-flex; align-items: center; font-size: 14px; font-weight: 550; }
-.top nav a { color: var(--v-muted); box-shadow: inset 0 -2px transparent; }
-.top nav a[aria-current] { color: var(--v-accent); box-shadow: inset 0 -2px var(--v-accent); }
-.top nav a:hover, .source-link:hover, footer a:hover { color: var(--v-accent); }
-.source-link { gap: 7px; border-left: 1px solid var(--v-border); padding-left: 23px; }
-.hero { background: var(--shell-ink); color: #fff; }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(295px, 32%); gap: 40px; align-items: center; padding-block: 32px; }
-h1, .section-head h2 { font-family: var(--display); font-weight: 400; }
-h1 { font-size: clamp(52px, 6.25vw, 88px); letter-spacing: -.059em; line-height: 1; margin: 0 0 13px -3px; }
-.lede { font-size: 16px; line-height: 1.5; color: #d3deef; max-width: 555px; margin: 0; text-wrap: pretty; }
-.status { display: inline-flex; align-items: center; gap: 9px; font: 12px/1.4 var(--v-mono); color: #d0ddf1; margin-top: 16px; }
-.status i { width: 8px; height: 8px; background: #f5c677; border: 1px solid transparent; }
-.status.is-live i { background: var(--mint); }
-.status.is-bad i { background: transparent; border-color: #f7a998; }
-.diagram { margin: 0; padding: 20px 23px 15px; position: relative; border: 1px solid #52627e; background-image: radial-gradient(circle, #3a4a66 .85px, transparent 1px); background-size: 12px 12px; }
-.diagram::before, .diagram::after { content: ""; position: absolute; width: 5px; height: 5px; background: #9aabc7; }
-.diagram::before { top: -3px; left: -3px; } .diagram::after { bottom: -3px; right: -3px; }
-.circuit { display: grid; grid-template-columns: 89px minmax(12px, 1fr) 49px minmax(12px, .7fr) 48px; align-items: center; font: 12px/1.2 var(--v-mono); color: #f0f5ff; }
-.inputs { display: grid; gap: 13px; }
-.inputs span { border: 1px solid #8d9dba; background: var(--shell-ink); padding: 6px; text-align: center; }
-.wires { height: 42px; margin-block: 12px; border-block: 1px solid #a6b5cd; position: relative; }
-.gate { border: 1.5px solid var(--mint); border-radius: 0 100% 100% 0; height: 62px; display: grid; place-items: center; color: var(--mint); background: var(--shell-ink); padding-right: 6px; }
-.output { height: 1px; background: var(--mint); position: relative; }
-.output::after { content: ""; position: absolute; right: 0; top: -3px; border: solid var(--mint); border-width: 1px 1px 0 0; width: 6px; height: 6px; transform: rotate(45deg); }
-.shown { color: var(--mint); padding-left: 9px; }
-.diagram figcaption { color: #cedaf0; font: 12px/1.4 var(--v-mono); margin-top: 12px; background: var(--shell-ink); width: fit-content; }
-.workbench { background: var(--v-surface); border-bottom: 1px solid var(--v-border-strong); }
-.workbench .wrap { padding-block: 28px 34px; }
-#trial { min-width: 0; }
-#trial:empty::before { content: "Opening the case index…"; display: block; min-height: 400px; padding: 2em; color: var(--v-muted); }
-.band { padding-block: 42px; border-bottom: 1px solid var(--v-border); }
-.section-grid { display: grid; grid-template-columns: minmax(185px, 26%) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); }
-.section-head h2 { margin: 0; line-height: 1.1; font-size: clamp(31px, 3.2vw, 48px); letter-spacing: -.05em; }
-.section-head p { margin: 12px 0 0; color: var(--v-muted); max-width: 38ch; font-size: 15px; line-height: 1.55; }
-#batch-root { padding-block: 5px; }
-#batch-panel { margin-top: 25px; }
-#benchmark { background: var(--v-surface); }
-.seg { display: inline-flex; border-bottom: 1px solid var(--v-border-strong); margin: 0 0 22px; gap: 20px; }
-.seg button { border: none; padding: 3px 0 8px; background: transparent; color: var(--v-muted); font-weight: 600; line-height: 1.4; font-family: inherit; font-size: 14px; cursor: pointer; }
-.seg button[aria-pressed="true"] { color: var(--v-accent); box-shadow: 0 2px 0 var(--v-accent); }
-.method-list { margin: 0; }
-.method-list > div { display: grid; grid-template-columns: 115px minmax(0,1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--v-border); }
-.method-list > div:first-child { padding-top: 0; }
-.method-list dt { font-weight: 650; }
-.method-list dd, .prov dd { margin: 0; }
-.method-list dd { color: var(--v-muted); font-size: 15px; }
-.prov { margin-top: 18px; }
-summary { cursor: pointer; }
-.prov > summary { font-size: 14px; color: var(--v-accent); }
-.prov dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 10px 18px; font-size: 13px; overflow-wrap: anywhere; }
-.prov dt { color: var(--v-muted); }
-footer .wrap { padding-block: 22px; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: baseline; font-size: 13px; }
-footer .signature { margin-right: auto; font-size: 17px; font-weight: 700; }
-@media (prefers-color-scheme: dark) {
-  .hero { border-bottom: 1px solid var(--v-border-strong); }
-}
-@media (max-width: 860px) {
-  .wrap { width: calc(100% - 44px); }
-  .hero .wrap { grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; }
-  .diagram { padding-inline: 13px; }
-  .section-grid { grid-template-columns: 1fr; gap: 20px; }
-  .section-head p { max-width: 60ch; }
-}
-@media (max-width: 680px) {
-  .wrap { width: calc(100% - 32px); }
-  .top .wrap { min-height: 50px; flex-wrap: wrap; gap: 0; }
-  .brand { min-height: 50px; font-size: 22px; }
-  .brand i { width: 22px; height: 23px; }
-  .source-link { margin-left: auto; border: none; padding: 7px 0 7px 10px; }
-  .top nav { order: 1; width: 100%; justify-content: space-between; gap: 8px; border-top: 1px solid var(--v-border); }
-  .top nav a { padding: 8px 0; font-size: 13px; }
-  .hero .wrap { display: block; padding-block: 23px; }
-  h1 { font-size: clamp(44px, 11.7vw, 66px); margin-left: -1px; margin-bottom: 10px; }
-  .lede { font-size: 15px; max-width: 42ch; }
-  .status { margin-top: 13px; }
-  .diagram { display: none; }
-  .workbench .wrap { padding-block: 14px 22px; }
-  .workbench .v-sheet { padding-inline: 0; }
-  .band { padding-block: 28px; }
-  .method-list > div { grid-template-columns: 1fr; gap: 3px; }
-}
-</style>
+<meta name="theme-color" content="#f6f6ef">
+<title>Verdict — Evidence workbench</title>
+<meta name="description" content="Ask a question or verify a claim. Verdict searches a robotics archive and runs real language models in your browser, with a source you can inspect.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/instrumentserif-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="workbench.css">
 </head>
 <body>
-<a class="skip" href="#trial">Skip to the case index</a>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#try" aria-label="Verdict home"><i aria-hidden="true"></i>Verdict</a>
-    <nav aria-label="Sections">
-      <a href="#try" aria-current="location">Inspector</a><a href="#batch">Batch</a><a href="#benchmark">Benchmark</a><a href="#how">Method</a>
-    </nav>
-    <a class="source-link" href="https://github.com/chandrumunisamy/verdict-rag">GitHub <span aria-hidden="true">↗</span></a>
-  </div>
+<a class="skip" href="#workbench">Skip to workbench</a>
+<header class="mast wrap">
+  <a class="brand" href="./" aria-label="Verdict home"><img src="assets/mark.svg" width="34" height="34" alt="">Verdict</a>
+  <nav aria-label="Main navigation"><a class="current" href="#workbench">Workbench</a><a href="cases.html">Case library</a><a href="#method">How it works</a></nav>
+  <a class="repo" href="https://github.com/chandrumunisamy/verdict-rag"><svg aria-hidden="true"><use href="assets/icons.svg#code"/></svg>GitHub <span aria-hidden="true">↗</span></a>
 </header>
-<main>
-  <section id="try" aria-labelledby="inspector-title">
-    <div class="hero"><div class="wrap">
-      <div>
-        <h1 id="inspector-title">Answer inspector</h1>
-        <p class="lede">Check RAG answers against recorded source passages. Both the rules and the inference model must pass an answer before it’s shown.</p>
-        <span class="status" id="status" role="status"><i aria-hidden="true"></i><span>Starting browser runtime</span></span>
-      </div>
-      <figure class="diagram" aria-label="Rules and NLI must both pass to show an answer">
-        <div class="circuit" aria-hidden="true"><div class="inputs"><span>Rules</span><span>NLI model</span></div><div class="wires"></div><div class="gate">AND</div><div class="output"></div><div class="shown">Show</div></div>
-        <figcaption>No passing answer → decline</figcaption>
-      </figure>
-    </div></div>
-    <div class="workbench"><div class="wrap"><div id="trial" tabindex="-1"></div><noscript>Enable JavaScript to run the verifier in your browser.</noscript></div></div>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <img class="hero-art" src="assets/optics.webp" alt="" width="1280" height="853" fetchpriority="high">
+    <div class="hero-copy">
+      <p class="kicker"><span class="signal" aria-hidden="true"></span> Open-source RAG lab</p>
+      <h1 id="title">Put answers<br><em>under the lens.</em></h1>
+      <p class="intro">Ask a question. Challenge a claim. See exactly what the source documents support.</p>
+      <a class="hero-cta" href="#workbench">Open workbench <svg aria-hidden="true"><use href="assets/icons.svg#down"/></svg></a>
+    </div>
   </section>
-  <section class="band" id="batch" aria-labelledby="batch-title"><div class="wrap">
-    <div class="section-grid"><div class="section-head">
-      <h2 id="batch-title">Random batch</h2>
-      <p>Try a sample of cases. Each gets up to three answers in random order. The first to pass is shown.</p>
-    </div><div id="batch-root"></div></div>
-    <div id="batch-panel" hidden><div id="batch-result"></div></div>
-  </div></section>
-  <section class="band" id="benchmark" aria-labelledby="bench-title"><div class="wrap section-grid">
-    <div class="section-head"><h2 id="bench-title">Recorded benchmark</h2><p>The same cases, answers and evidence for each checker. Compare what made it through.</p></div>
-    <div><div class="seg" id="bench-tabs" role="group" aria-label="Benchmark model"></div><div id="bench">Loading recorded results…</div></div>
-  </div></section>
-  <section class="band" id="how" aria-labelledby="method-title"><div class="wrap section-grid">
-    <div class="section-head"><h2 id="method-title">Method</h2></div>
-    <div><dl class="method-list">
-      <div><dt>Recorded inputs</dt><dd>Each case pairs prepared answers with source passages from a fictional robotics company. Hybrid search and a reranker selected the passages offline.</dd></div>
-      <div><dt>Live checks</dt><dd>Python rules look for matching quantities, names and negation. A natural language inference (NLI) model scores whether a source sentence supports each answer. Both run in a worker in your browser.</dd></div>
-      <div><dt>Full pipeline</dt><dd>The local app retrieves sources live. Drafting and cross-examining answers with an LLM requires an Anthropic API key. <a href="https://github.com/chandrumunisamy/verdict-rag#quickstart">Local setup ↗</a></dd></div>
-    </dl>
-    <details class="prov"><summary>Model, code and build details</summary><dl id="facts"><dt>Runtime</dt><dd>Starting…</dd></dl></details></div>
-  </div></section>
+  <section id="workbench" aria-labelledby="desk-title">
+    <div class="section-title"><h2 id="desk-title">The workbench<span>.</span></h2><span class="local"><svg aria-hidden="true"><use href="assets/icons.svg#cpu"/></svg> On-device inference</span></div>
+    <div class="desk-grid">
+      <div class="primary">
+      <div class="desk">
+        <div class="modes" role="group" aria-label="Investigation mode">
+          <button type="button" data-mode="ask" aria-pressed="true"><svg aria-hidden="true"><use href="assets/icons.svg#search"/></svg>Ask a question</button>
+          <button type="button" data-mode="verify" aria-pressed="false"><svg aria-hidden="true"><use href="assets/icons.svg#shield"/></svg>Verify a claim</button>
+        </div>
+        <form id="investigation">
+          <label for="query" id="query-label">Your question</label>
+          <textarea id="query" name="query" rows="2" maxlength="360" required placeholder="What would you like to find in the archive?"></textarea>
+          <div class="suggestions"><span>Try</span><button type="button" data-suggestion="0">Atlas ownership ↗</button><button type="button" data-suggestion="1">Travel allowance ↗</button></div>
+          <details class="paste"><summary><svg aria-hidden="true"><use href="assets/icons.svg#file"/></svg>Use my own source<span aria-hidden="true">+</span></summary>
+            <label for="source">Source passage</label><textarea id="source" rows="3" maxlength="2400" placeholder="Paste up to 2,400 characters. This text stays in your browser."></textarea>
+          </details>
+          <div class="actions"><button class="run" id="run" type="submit">Find answer <svg aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></button><div class="runtime" role="status" id="runtime">QA reader · ~86 MB on first use</div></div>
+        </form>
+      </div>
+      <div id="output" hidden tabindex="-1"></div>
+      </div>
+      <aside class="archive" aria-labelledby="archive-title">
+        <div class="archive-head"><span class="archive-icon"><svg aria-hidden="true"><use href="assets/icons.svg#archive"/></svg></span><span class="eyebrow">Source collection</span></div>
+        <h3 id="archive-title">Quillon Robotics</h3>
+        <p>Field manuals, engineering notes and company policies from the project’s fictional robotics company.</p>
+        <div class="stats" id="counts"><span>Loading document index…</span></div>
+        <button type="button" id="browse">Browse documents <svg aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></button>
+      </aside>
+    </div>
+    <noscript>Enable JavaScript to run models and search the archive in your browser.</noscript>
+  </section>
+  <section id="method" aria-labelledby="method-title">
+    <div class="section-title"><h2 id="method-title">How it works<span>.</span></h2><a href="cases.html">Open the case library <span aria-hidden="true">↗</span></a></div>
+    <div class="process">
+      <article><svg aria-hidden="true"><use href="assets/icons.svg#layers"/></svg><h3>Retrieve passages</h3><p>BM25 ranks passages for your exact input. Superseded policies and flagged instructions are excluded from the search index.</p></article>
+      <article><svg aria-hidden="true"><use href="assets/icons.svg#cpu"/></svg><h3>Run the model</h3><p>TinyRoBERTa extracts answers from the text. In claim mode, DeBERTa checks sentence support alongside Verdict’s rules.</p></article>
+      <article><svg aria-hidden="true"><use href="assets/icons.svg#file"/></svg><h3>Inspect the evidence</h3><p>Read the passage behind a result or see why a claim was withheld. Download the record to examine the run.</p></article>
+    </div>
+  </section>
 </main>
-<footer><div class="wrap"><span class="signature">Verdict</span><a href="https://github.com/chandrumunisamy/verdict-rag">Repository ↗</a><a href="https://github.com/chandrumunisamy/verdict-rag/blob/main/LICENSE">MIT license ↗</a></div></footer>
-<script src="sandbox_ui.js"></script>
-<script type="module" src="app.js"></script>
+<footer class="wrap"><span class="foot-brand">Verdict</span><span>Open-source evidence workbench</span><a href="https://github.com/chandrumunisamy/verdict-rag/blob/main/LICENSE">MIT License ↗</a></footer>
+<dialog id="library" aria-labelledby="library-title"><div class="dialog-head"><div><span class="eyebrow">Quillon Robotics</span><h2 id="library-title">Document archive</h2></div><button id="close-library" type="button" aria-label="Close document archive">×</button></div><div id="document-list"></div></dialog>
+<script type="module" src="workbench.js"></script>
 </body>
 </html>

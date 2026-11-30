@@ -17,8 +17,8 @@
 | Language / stack | Python 3.10+ (developed on 3.12, Windows), FastAPI, NumPy, fastembed (ONNX, CPU), Anthropic SDK (Claude), Pydantic. |
 | LLM | Claude via the Anthropic API, default model `claude-opus-5-5` for both drafting and verification (configurable). |
 | Version | v2, reviewed twice (`docs/SELF_REVIEW.md`): a self-audit (26 issues; 24 fixed, 2 need a real e2e run) and an external review by GPT Astra 6.2 (verdict: worth improving; 9 findings, see section 13). |
-| Tests | 147 offline tests (no API key or model download needed; includes checks on the eval labels themselves), ruff lint clean. |
-| Public demo | **https://chandrumunisamy.github.io/verdict-rag/** (GitHub Pages, free, always on). Runs the verification sandbox in the visitor's browser (Pyodide + ONNX Runtime Web); evidence and benchmark tables are recorded. Source: https://github.com/chandrumunisamy/verdict-rag (MIT). |
+| Tests | 149 offline tests (no API key or model download needed; includes checks on the eval labels themselves), ruff lint clean. |
+| Public demo | **https://chandrumunisamy.github.io/verdict-rag/** (GitHub Pages, free, always on). The workbench searches the corpus live with BM25 and runs extractive QA or rules plus NLI on free-form input. Visitors can also paste their own source. The separate case library uses recorded evidence and benchmark tables. Source: https://github.com/chandrumunisamy/verdict-rag (MIT). |
 | **Not yet done** | **No Anthropic API key has been configured, so the Claude-powered pipeline and the end-to-end evaluation (`python -m verdict eval e2e`) have never run against the real API.** Measured so far: retrieval (offline) and the verifier on its own (the verification sandbox, section 9a); the full Claude pipeline is not measured end to end. **Known open bug** (assigned to the owner, see `docs/OWNER_TASK_AUDIT_FIX.md`): the number audit checks that a number appears in the evidence, not what it describes, and counts the verifier's own quote as evidence. |
 
 ## 3. The problem it solves
@@ -154,7 +154,7 @@ grade                           score the filled blind grading sheet written by 
 calibrate [--dry-run]           tune the reranker weight for the corpus
 serve [--host] [--port] [--no-model]  web UI at http://127.0.0.1:8000
 sandbox [--seeds N] [--nli fp32|browser-q8]  verification benchmark: rules vs NLI model (offline)
-sandbox --export-evidence       record the evidence the public demo uses
+sandbox --export-evidence       record evidence for the case library
 sandbox --summarize browser --platform "..."  summarize runs measured in a browser
 site [--out _site]              build the static public demo
 warmup                          download all models and build the index
@@ -265,12 +265,12 @@ verdict/
   boot.py            LazyApp: instant page, models load in the background
   site.py            builds the static public demo (BROWSER_MODULES are copied byte for byte)
   static/index.html  UI; static/sandbox_ui.js + sandbox.css (sandbox components, shared with the public demo)
-site/                public demo: index.html, app.js (UI), worker.js (Pyodide + Transformers.js/ONNX Runtime Web)
+site/                public workbench, extractive reader, case library and shared Pyodide/ONNX worker
 deploy/              compare_parity.py, parity_diagnosis.py, browser_benchmark.html, measure_cold_start.py
 data/corpus/         demo corpus + verdict.settings.json (calibration result)
 eval/                questions.jsonl, paraphrases.jsonl, sandbox_cases.jsonl, results/*.md|json
                      (sandbox_benchmark{,_q8,_browser}.md, sandbox_runs*/, sandbox_evidence.json, browser_parity.md)
-tests/               147 offline tests (conftest, retrieval, ingest/grounding, hardening, trial, server, llm, eval, labels,
+tests/               149 offline tests (conftest, retrieval, ingest/grounding, hardening, trial, server, llm, eval, labels,
                      sandbox, boot, site)
 docs/                SELF_REVIEW.md (both review rounds and the status of every finding), INTERVIEW.md (honest pitch + Q&A),
                      OWNER_TASK_AUDIT_FIX.md (the open audit bug, for the owner to fix), PROJECT_OVERVIEW.md (this file)
@@ -305,7 +305,7 @@ Dockerfile           python:3.12-slim, models + index baked in, non-root user
 ```bash
 python -m venv .venv && .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest                                       # 147 offline tests
+python -m pytest                                       # 149 offline tests
 python -m verdict eval retrieval                       # offline ablation
 python -m verdict sandbox                              # verification benchmark (~6 min)
 python -m verdict serve                                # UI: live sandbox + retrievers without a key
@@ -330,7 +330,7 @@ Docker: `docker build -t verdict . && docker run -p 8000:8000 -e ANTHROPIC_API_K
 9. Version links bypass the per-round evidence budget; `/api/baseline` makes paid calls outside the concurrency cap.
 10. Single-turn only (no conversation memory).
 11. Sandbox verifiers judge one sentence at a time: multi-hop claims get rejected (6/38 correct claims), and a number that appears in the evidence but describes something else gets through (most of the 10/103 residual wrong accepts).
-12. Public demo: evidence is recorded (not retrieved in the browser); the model runs on one WebAssembly thread (~1.2 s per proposal); the first visit downloads ~96 MB of model files plus the Python runtime.
+12. The public workbench uses lexical retrieval and extractive QA. A first use downloads the selected model (~86 MB for the reader or ~96 MB for NLI) plus the runtime. The fixed case library’s verifier benchmark does not measure free-form QA accuracy.
 
 ## 14. Rules for an AI working on this project
 

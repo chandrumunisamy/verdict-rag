@@ -141,7 +141,7 @@ function renderFacts() {
     <dt>Build</dt><dd>Commit <code>${esc(mf.commit)}</code>, ${esc(mf.built_at)}</dd>`;
 }
 
-const sectionLinks = [...document.querySelectorAll(".top nav a")];
+const sectionLinks = [...document.querySelectorAll(".case-nav a")];
 const sections = sectionLinks.map((link) => $(link.hash));
 const highlightSection = () => {
   const active = sections.filter((section) => section.getBoundingClientRect().top <= innerHeight * .35).at(-1) || sections[0];

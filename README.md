@@ -2,9 +2,9 @@
 
 **A RAG engine that puts every answer on trial before you see it.**
 
-**[Live demo: chandrumunisamy.github.io/verdict-rag](https://chandrumunisamy.github.io/verdict-rag/)**: no install, no sign-in, no API key. It runs the verification sandbox (below) inside your browser; [what is live and what is recorded](#public-demo-what-is-live-what-is-recorded).
+**[Open the live evidence workbench](https://chandrumunisamy.github.io/verdict-rag/)**. Ask a question about Quillon Robotics, check a claim, or paste your own source. The models run in your browser without an API key.
 
-[![The public demo: one question, the correct answer next to convincing wrong ones, judged live by rules and an NLI model](docs/demo.png)](https://chandrumunisamy.github.io/verdict-rag/)
+[![Verdict’s live workbench with a free-form question box and the Quillon Robotics document archive](docs/demo.png)](https://chandrumunisamy.github.io/verdict-rag/)
 
 Most RAG demos retrieve some passages, ask an LLM, and hope. Verdict treats each answer like a court case. It gathers evidence with hybrid search, quarantines documents that try to give the model orders, and splits the draft answer into individual claims. Each claim is cross-examined against a verbatim quote, and then plain code (not the LLM) checks every quote and every number. Only claims that survive make it into the final answer (the live UI shows draft claims as *pending* while they are being checked). When sources contradict each other (an old policy vs. its replacement, a customer email vs. the postmortem), Verdict says so and explains which source wins.
 
@@ -171,25 +171,34 @@ Grading has three layers (see [eval/RUBRIC.md](eval/RUBRIC.md)): automatic strin
 
 ## Public demo: what is live, what is recorded
 
-**[chandrumunisamy.github.io/verdict-rag](https://chandrumunisamy.github.io/verdict-rag/)** is a static GitHub Pages site: free, always on, nothing to wake up. Free *server* hosting didn't fit a Python app with three models (Hugging Face now charges for Docker Spaces; other free tiers have 512 MB of RAM or take minutes to wake), so the verification runs **in the visitor's browser**:
+The **[workbench](https://chandrumunisamy.github.io/verdict-rag/)** accepts free-form input. It ranks passages from the corpus with the project’s BM25 term weights and tokenizer on each submission. The build excludes superseded documents and passages flagged by the injection filter. Pasting a passage uses that text as the evidence for the run.
 
-| Part | Status | How |
+| Workbench mode | What runs in the browser |
+|---|---|
+| Ask a question | A quantized TinyRoBERTa reader trained on SQuAD 2 scores answer spans against the no-answer score. The UI quotes the selected text and links to its document. **Challenge this answer** opens the cited passage and an editable claim in the verifier. |
+| Verify a claim | The project’s deterministic rules and its DeBERTa natural language inference model both test your claim against the evidence. The result includes their individual decisions and a downloadable record. |
+
+Each mode loads its model on first use and reuses it for subsequent runs. The reader download is about 86 MB and the verifier about 96 MB, in addition to the runtime. Inference uses WebAssembly. Queries and pasted text stay in the browser. The reader weights and revision are pinned in the site manifest. [Reader model card](https://huggingface.co/onnx-community/tinyroberta-squad2-ONNX)
+
+The **[case library](https://chandrumunisamy.github.io/verdict-rag/cases.html)** retains the original reproducible verification experiment.
+
+| Case library component | Status | How |
 |---|---|---|
 | Choosing questions and proposals | **Live**, every click | the repository's `core.py`, run by [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly); the same seed gives the same proposals as `python -m verdict` |
 | Rule checker | **Live** | the repository's `rules.py`, byte for byte (the page lists each file's SHA-256) |
 | NLI model | **Live** | 8-bit build of the same model (Xenova's conversion, pinned revision; 96 MB from Hugging Face, cached after the first visit) in ONNX Runtime Web; a 3-pair self-test must pass before it is used |
 | Outcomes, metrics, JSON export | **Live** | `core.py`; the download is the record the page rendered |
-| Evidence for each question | **Recorded** | retrieved offline by the server's hybrid index ([eval/results/sandbox_evidence.json](eval/results/sandbox_evidence.json)); retrieval is deterministic, so the local server retrieves the same passages |
+| Evidence for each prepared case | **Recorded** | retrieved offline by the server's hybrid index ([eval/results/sandbox_evidence.json](eval/results/sandbox_evidence.json)); retrieval is deterministic, so the local server retrieves the same passages |
 | Benchmark tables | **Recorded** | measured offline (server build) and in a browser (browser build) |
 | Claude pipeline (Trial, vs naive RAG) | **Not in the demo** | needs an Anthropic API key: run it locally |
 
-**The browser build has its own benchmark, measured in a browser** (headless Chrome, the same 5 seeds and exhaustive run; [eval/results/sandbox_benchmark_browser.md](eval/results/sandbox_benchmark_browser.md)): Rules AND model show the correct answer 146/190 times and a wrong answer 14/215 (server build: 142 and 18); 9 of 103 wrong claims accepted (server: 10), 32 of 38 correct ones accepted (server: 32); 0 errors; the model alone shows the correct answer 123/190 times (server: 117). Model latency p50 1162 ms per proposal (server: 253 ms).
+**The case library has its own benchmark, measured in a browser** (headless Chrome, the same 5 seeds and exhaustive run; [eval/results/sandbox_benchmark_browser.md](eval/results/sandbox_benchmark_browser.md)): Rules AND model show the correct answer 146/190 times and a wrong answer 14/215 (server build: 142 and 18); 9 of 103 wrong claims accepted (server: 10), 32 of 38 correct ones accepted (server: 32); 0 errors; the model alone shows the correct answer 123/190 times (server: 117). Model latency p50 1162 ms per proposal (server: 253 ms).
 
 **Browser vs Python, same 8-bit file** ([eval/results/browser_parity.md](eval/results/browser_parity.md)): all 141 rule decisions agree; 137 of 141 model decisions and 139 of 141 shipped decisions agree. The 4 that differ are borderline (entailment between 0.45 and 0.55). Diagnosed integration-first ([deploy/parity_diagnosis.py](deploy/parity_diagnosis.py)): token ids are identical (96 of 96 pairs), so the inputs match; the 8-bit arithmetic differs between ONNX Runtime Web and native ONNX Runtime, and this model quantizes activations per batch, so borderline sentences can flip. Neither runtime is closer to the full-precision model (mean drift 0.017 vs 0.019). That is why the demo's numbers are measured in a browser, not borrowed from the server.
 
-**Speed:** Measured on a 12-core Windows laptop in Chrome. Python is ready in about 2 s and the model in about 4 s from the browser cache; a first visit downloads about 96 MB of model files (ready in 7.6 s on a fresh profile here, longer on a slower connection). The rule checker works as soon as Python is ready. The model takes about 1.2 s per proposal on one WebAssembly thread (GitHub Pages cannot enable the cross-origin isolation that browser threads need; the server takes about 0.25 s), so the default 4-question run takes about 15 s.
+**Case-library speed:** Measured on a 12-core Windows laptop in Chrome. Python is ready in about 2 s and the model in about 4 s from the browser cache; a first visit downloads about 96 MB of model files (ready in 7.6 s on a fresh profile here, longer on a slower connection). The rule checker works as soon as Python is ready. The model takes about 1.2 s per proposal on one WebAssembly thread (GitHub Pages cannot enable the cross-origin isolation that browser threads need; the server takes about 0.25 s), so the default 4-question run takes about 15 s.
 
-**Checked on the public URL** (2026-11-30, on the current design: a brand-new headless Chrome 158 profile with no cookies or sign-in, clicking the page's own controls; [deploy/check_public_demo.mjs](deploy/check_public_demo.mjs), result in [eval/results/public_demo_check.json](eval/results/public_demo_check.json)): a first visit was ready in 11.9 s (Python at 5.2 s); two random batches with different run ids and seeds (7a3f47fe0a43, 04a5bc642557), every decision freshly timed, and each downloaded JSON matches the displayed metrics cell for cell; on the per diem question the injected "$500" and the outdated "$75" are blocked and "$90" is shown; all three made-up Mk3 speeds are blocked; a visitor's own "$95 per day" is blocked; every displayed verdict matches its download. Run it yourself: `node deploy/check_public_demo.mjs`. Its first run caught a real bug ("your own answer" failed in the browser), fixed with a regression test.
+**Previous inspector check** (2026-11-30, before the workbench redesign: a brand-new headless Chrome 158 profile with no cookies or sign-in, clicking the page's own controls; [deploy/check_public_demo.mjs](deploy/check_public_demo.mjs), result in [eval/results/public_demo_check.json](eval/results/public_demo_check.json)): a first visit was ready in 11.9 s (Python at 5.2 s); two random batches with different run ids and seeds (7a3f47fe0a43, 04a5bc642557), every decision freshly timed, and each downloaded JSON matches the displayed metrics cell for cell; on the per diem question the injected "$500" and the outdated "$75" are blocked and "$90" is shown; all three made-up Mk3 speeds are blocked; a visitor's own "$95 per day" is blocked; every displayed verdict matches its download. The current `node deploy/check_public_demo.mjs` checks the workbench with a freshly chosen number in a custom source, then exercises the case library. Its first run caught a real bug ("your own answer" failed in the browser), fixed with a regression test.
 
 ## Quickstart
 
@@ -211,7 +220,7 @@ python -m verdict eval scifact                       # external benchmark (downl
 python -m verdict calibrate                          # tune the reranker weight for your corpus
 python -m verdict sandbox                            # verification benchmark: rules vs NLI model (~6 min)
 python -m verdict sandbox --nli browser-q8           # same, with the 8-bit model the public demo runs
-python -m pytest                                     # 147 offline tests
+python -m pytest                                     # 149 offline tests
 python -m verdict serve                              # http://127.0.0.1:8000: live sandbox + retrievers
 python -m verdict site && python -m http.server -d _site 8780   # the public demo, locally
 ```
@@ -297,11 +306,11 @@ verdict/
   boot.py              fast start: serves the page at once, loads models in the background
   site.py              builds the static public demo (python -m verdict site)
   static/index.html    single-page UI (no build step); static/sandbox_ui.js + sandbox.css: the sandbox components, shared with the demo
-site/                  public demo page: app.js (UI), worker.js (Pyodide + ONNX Runtime Web)
+site/                  public workbench, extractive reader, case library and shared browser worker
 data/corpus/           21-document fictional knowledge base (incl. one attack)
 eval/                  45 labelled questions (11 types) with reference answers, 32 paraphrases,
                        sandbox_cases.jsonl (right and wrong answers), RUBRIC.md, results/
-tests/                 147 offline tests (incl. checks on the labels themselves)
+tests/                 149 offline tests (incl. checks on the labels themselves)
 deploy/                parity check (browser vs Python), cold-start timer
 docs/SELF_REVIEW.md    flaws found (self-audit + external review) and their status
 docs/OWNER_TASK_AUDIT_FIX.md  the open number-audit bug, written up as a task
@@ -312,6 +321,6 @@ docs/PROJECT_OVERVIEW.md  full technical briefing (written to hand to another AI
 ## Limitations
 
 - **Verification sandbox:** 43 questions and 141 proposals, written inside the project (with the AI assistant), so it measures the failure modes we thought of. Both verifiers judge one sentence at a time, so multi-hop claims are rejected (6 of 38 correct claims), and a number that appears in the evidence but describes something else gets through (most of the 10 of 103 wrong claims still accepted).
-- **Public demo:** the evidence is recorded, not retrieved live (the local server retrieves live); the browser runs the model on one WebAssembly thread, about 1.2 s per proposal; the first visit downloads about 110 MB (model, tokenizer, Python runtime), later visits load from the browser cache.
+- **Public demo:** The browser reader extracts a span from up to four BM25-ranked passages or from your own text. It can miss paraphrases, choose an irrelevant span or abstain. Multi-step synthesis and hybrid retrieval are features of the server pipeline. The recorded case-library benchmark measures the verifier on its fixed workload. It does not measure free-form QA accuracy.
 
 See also the "Still open" section of [docs/SELF_REVIEW.md](docs/SELF_REVIEW.md). In short: the full Claude pipeline hasn't been measured end to end yet; the number audit checks that a number appears, not what it describes (open bug); drafter and verifier share a model family; the firewall is a pattern filter that stops instructions, not misinformation; the trust score is a hand-weighted heuristic; and the demo corpus and questions were written by the author (SciFact covers retrieval at a larger scale).

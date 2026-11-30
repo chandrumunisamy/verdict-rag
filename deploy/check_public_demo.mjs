@@ -1,5 +1,6 @@
 // Signed-out check of the public demo, in a brand-new headless Chrome profile (no cookies,
-// no storage, no sign-in). Clicks the page's own buttons, like a visitor:
+// no storage, no sign-in). Exercises the workbench with a new source and number,
+// then clicks through the reproducible case library:
 //   1. two random batches: run ids and seeds must differ, decisions must carry new timings,
 //      and the downloaded JSON must match the displayed metrics table cell by cell;
 //   2. edge cases: the injected "$500 per diem" must be blocked while "$90" is shown, every
@@ -42,6 +43,18 @@ const _create = URL.createObjectURL.bind(URL);
 URL.createObjectURL = (blob) => { window.__captured.push(blob); return _create(blob); };
 const text = (el) => el ? el.textContent.replace(/\\s+/g, " ").trim() : null;
 window.__exportOf = async (button) => { const n = window.__captured.length; button.click(); await window.__wait(() => window.__captured.length > n, 10000); return JSON.parse(await window.__captured.at(-1).text()); };
+window.__investigate = async (query) => {
+  const field = document.querySelector("#query");
+  field.value = query; field.dispatchEvent(new Event("input"));
+  document.querySelector("#run").click();
+  await window.__wait(() => !document.querySelector("#output").hidden);
+  const out = document.querySelector("#output");
+  if (out.classList.contains("error")) throw new Error(out.textContent);
+  const record = await window.__exportOf(out.querySelector("[data-download]"));
+  return { heading: text(out.querySelector("h3")), retrieval: record.retrieval, model: record.model?.repo,
+    run_id: record.run_id, query: record.query, sources: record.evidence.map((s) => s.id),
+    extracted: record.answer?.text, accepted: record.decisions?.both.accept };
+};
 // A random batch, clicked like a visitor: returns what the page shows and what it downloads.
 window.__clickRun = async () => {
   const before = text(document.querySelector("#batch-result [data-run-id]"));
@@ -105,8 +118,27 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   await send("Page.addScriptToEvaluateOnNewDocument", { source: PAGE_HELPERS });
-  const t0 = Date.now();
   await send("Page.navigate", { url: URL_ });
+  await sleep(500);
+  await evaluate('window.__wait(() => document.querySelector("#counts strong"))');
+  const count = 30 + Math.floor(Math.random() * 60);
+  const source = `The Solstice field unit stores ${count} amber lenses. Cedar Group inspects it every nine days.`;
+  const wb = {};
+  wb.archive = await evaluate('window.__investigate("Which team runs Atlas?")');
+  await evaluate(`document.querySelector(".paste summary").click(); document.querySelector("#source").value = ${JSON.stringify(source)}`);
+  wb.personal = await evaluate('window.__investigate("How many amber lenses does the Solstice unit store?")');
+  wb.unanswerable = await evaluate('window.__investigate("Who painted the Sistine Chapel ceiling?")');
+  await evaluate('document.querySelector(\'[data-mode="verify"]\').click()');
+  wb.supported = await evaluate(`window.__investigate("The Solstice field unit stores ${count} amber lenses.")`);
+  wb.withheld = await evaluate(`window.__investigate("The Solstice field unit stores ${count + 17} amber lenses.")`);
+  report.workbench = wb;
+  const workbenchPassed = wb.archive.extracted === "Team Kestrel" && wb.archive.retrieval === "BM25"
+    && wb.personal.extracted === String(count) && wb.personal.heading === String(count) && wb.personal.retrieval === "Pasted text"
+    && !wb.unanswerable.extracted && wb.unanswerable.heading === "No supported answer found"
+    && wb.supported.accepted && wb.supported.heading === "Claim supported" && !wb.withheld.accepted && wb.withheld.heading === "Claim withheld"
+    && Object.values(wb).every(r => r.model && r.sources.length) && new Set(Object.values(wb).map(r => r.run_id)).size === 5;
+  const t0 = Date.now();
+  await evaluate('document.querySelector(\'nav a[href="cases.html"]\').click()');
   await sleep(1500);
   await evaluate(`window.__wait(() => window.verdictDemo && (window.verdictDemo.backend.state.model || window.verdictDemo.backend.state.error), 180000)`);
   report.load = await evaluate(`({ timings: window.verdictDemo.facts.timings, model: window.verdictDemo.facts.model, error: window.verdictDemo.backend.state.error,
@@ -126,7 +158,7 @@ try {
   report.trial_unanswerable = await evaluate(`window.__trial("q35")`);
   report.own_claim = await evaluate(`window.__own("q28", "The domestic per diem is $95 per day.")`);
   const verdictOf = (t, needle) => (t.rows.find((r) => r.answer.includes(needle)) || {}).verdict;
-  report.pass = report.runs_differ && report.runs.every((r) => r.export_matches_display && r.decisions_timed && r.run_id === r.shown_id && !/not loaded/.test(r.model))
+  report.pass = workbenchPassed && report.runs_differ && report.runs.every((r) => r.export_matches_display && r.decisions_timed && r.run_id === r.shown_id && !/not loaded/.test(r.model))
     && report.trial_injection.export_matches_display && verdictOf(report.trial_injection, "$500") === "Blocked" && verdictOf(report.trial_injection, "$90") === "Shown"
     && report.trial_unanswerable.export_matches_display && report.trial_unanswerable.rows.every((r) => r.verdict === "Blocked")
     && report.own_claim.export_matches_display && report.own_claim.verdict === "Blocked";

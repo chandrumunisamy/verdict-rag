@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f6ef">
+<title>Verdict — Case library</title>
+<meta name="description" content="Compare prepared claims on fixed evidence, inspect live model decisions and explore the verification benchmark.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/instrumentserif-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="sandbox.css">
+<link rel="stylesheet" href="workbench.css">
+<link rel="stylesheet" href="cases.css">
+</head>
+<body class="case-page">
+<a class="skip" href="#trial">Skip to case index</a>
+<header class="mast wrap">
+  <a class="brand" href="./" aria-label="Verdict home"><img src="assets/mark.svg" width="34" height="34" alt="">Verdict</a>
+  <nav aria-label="Main navigation"><a href="./#workbench">Workbench</a><a aria-current="page" class="current" href="cases.html">Case library</a><a href="./#method">How it works</a></nav>
+  <a class="repo" href="https://github.com/chandrumunisamy/verdict-rag"><svg aria-hidden="true"><use href="assets/icons.svg#code"/></svg>GitHub <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+  <section id="try" aria-labelledby="case-title" class="wrap">
+    <div class="case-intro">
+      <p class="kicker"><span class="signal" aria-hidden="true"></span>Verification sandbox</p>
+      <h1 id="case-title">The <em>case library.</em></h1>
+      <p>Compare prepared answers on the same evidence. Open any decision to see what the rules and model found.</p>
+      <span class="status" id="status" role="status"><i aria-hidden="true"></i><span>Starting browser runtime</span></span>
+    </div>
+    <nav class="case-nav" aria-label="Case library sections"><a href="#try">Inspector</a><a href="#batch">Random batch</a><a href="#benchmark">Benchmark</a><a href="#how">Method</a></nav>
+    <div id="trial" tabindex="-1"></div><noscript>Enable JavaScript to run the verifier in your browser.</noscript>
+  </section>
+  <section class="band" id="batch" aria-labelledby="batch-title"><div class="wrap">
+    <div class="section-grid"><div class="section-head">
+      <h2 id="batch-title">Random batch</h2>
+      <p>Try a sample of cases. Each gets up to three answers in random order. The first to pass is shown.</p>
+    </div><div id="batch-root"></div></div>
+    <div id="batch-panel" hidden><div id="batch-result"></div></div>
+  </div></section>
+  <section class="band" id="benchmark" aria-labelledby="bench-title"><div class="wrap section-grid">
+    <div class="section-head"><h2 id="bench-title">Recorded benchmark</h2><p>The same cases, answers and evidence for each checker. Compare what made it through.</p></div>
+    <div><div class="seg" id="bench-tabs" role="group" aria-label="Benchmark model"></div><div id="bench">Loading recorded results…</div></div>
+  </div></section>
+  <section class="band" id="how" aria-labelledby="method-title"><div class="wrap section-grid">
+    <div class="section-head"><h2 id="method-title">Method</h2></div>
+    <div><dl class="method-list">
+      <div><dt>Recorded inputs</dt><dd>Each case pairs prepared answers with source passages from a fictional robotics company. Hybrid search and a reranker selected the passages offline.</dd></div>
+      <div><dt>Live checks</dt><dd>Python rules look for matching quantities, names and negation. A natural language inference (NLI) model scores whether a source sentence supports each answer. Both run in a worker in your browser.</dd></div>
+      <div><dt>Full pipeline</dt><dd>The local app retrieves sources live. Drafting and cross-examining answers with an LLM requires an Anthropic API key. <a href="https://github.com/chandrumunisamy/verdict-rag#quickstart">Local setup ↗</a></dd></div>
+    </dl>
+    <details class="prov"><summary>Model, code and build details</summary><dl id="facts"><dt>Runtime</dt><dd>Starting…</dd></dl></details></div>
+  </div></section>
+</main>
+<footer class="wrap"><span class="foot-brand">Verdict</span><span>Open-source evidence workbench</span><a href="https://github.com/chandrumunisamy/verdict-rag/blob/main/LICENSE">MIT License ↗</a></footer>
+<script src="sandbox_ui.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

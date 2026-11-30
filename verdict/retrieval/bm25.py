@@ -50,11 +50,15 @@ class BM25:
         self.norm = self.k1 * (1 - self.b + self.b * lengths / max(avgdl, 1e-9))
         return self
 
+    def term_scores(self, term: str) -> tuple[np.ndarray, np.ndarray]:
+        docs, tf = self.postings[term]
+        return docs, self.idf[term] * tf * (self.k1 + 1) / (tf + self.norm[docs])
+
     def scores(self, query: str) -> np.ndarray:
         scores = np.zeros(self.n_docs)
         for term in set(tokenize(query, self.stem)):
             if term not in self.postings:
                 continue
-            docs, tf = self.postings[term]
-            scores[docs] += self.idf[term] * tf * (self.k1 + 1) / (tf + self.norm[docs])
+            docs, weights = self.term_scores(term)
+            scores[docs] += weights
         return scores

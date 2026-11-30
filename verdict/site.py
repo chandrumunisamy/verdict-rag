@@ -3,7 +3,8 @@
     python -m verdict site [--out _site]           assemble the site (no models needed)
     python -m verdict sandbox --export-evidence    re-record the evidence it uses (needs the index)
 
-GitHub Pages serves static files only, so the demo splits the work honestly:
+The workbench retrieves from a corpus-wide BM25 index on each submission and runs a
+QA reader or claim verifier locally. The separate, reproducible case library uses:
   LIVE, on every click, in the visitor's browser: proposal sampling (Python's own
       ``random``, so a seed gives the same workload as on the server), the rule checker,
       the NLI model (8-bit build through ONNX Runtime Web), outcomes and metrics.
@@ -33,10 +34,12 @@ EVIDENCE = "sandbox_evidence.json"
 BROWSER_MODULES = [
     "verdict/__init__.py",
     "verdict/text.py",
+    "verdict/guard.py",
     "verdict/grounding.py",
     "verdict/sandbox/__init__.py",
     "verdict/sandbox/rules.py",
     "verdict/sandbox/core.py",
+    "verdict/sandbox/workbench.py",
 ]
 
 
@@ -58,6 +61,34 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def export_archive(settings: Settings, data: Path) -> None:
+    """Export the searchable documents and BM25 term weights, independent of any question."""
+    from .ingest import chunk_document, load_documents
+    from .retrieval.bm25 import BM25
+
+    docs = load_documents(settings.corpus_dir)
+    superseded = {d.metadata.get("supersedes") for d in docs}
+    passages, documents, indexed_texts = [], [], []
+    for doc in docs:
+        documents.append({"title": doc.title, "path": doc.path, "collection": doc.path.split("/")[0]})
+        if doc.doc_id in superseded or doc.metadata.get("status") == "superseded":
+            continue
+        for chunk in chunk_document(doc, settings.chunk_max_words, settings.chunk_overlap_words, settings.chunk_min_words):
+            if chunk.metadata.get("injection_risk"):
+                continue
+            indexed_texts.append(chunk.indexed_text(settings.contextual_headers))
+            passages.append({"id": chunk.chunk_id, "title": doc.title, "section": chunk.section,
+                             "header": chunk.header, "text": chunk.text, "path": doc.path})
+    bm25 = BM25(stem=settings.bm25_stem).fit(indexed_texts)
+    postings = {}
+    for term in bm25.postings:
+        ids, weights = bm25.term_scores(term)
+        postings[term] = list(zip(ids.tolist(), weights.round(8).tolist(), strict=True))
+    (data / "archive.json").write_text(json.dumps({"passages": passages, "postings": postings, "stem": bm25.stem},
+                                                  separators=(",", ":")), encoding="utf-8")
+    (data / "documents.json").write_text(json.dumps(documents), encoding="utf-8")
+
+
 def build(settings: Settings, out: Path) -> dict[str, Any]:
     from .sandbox import runner
     from .sandbox.nli import VARIANTS
@@ -77,6 +108,7 @@ def build(settings: Settings, out: Path) -> dict[str, Any]:
 
     data = out / "data"
     data.mkdir(exist_ok=True)
+    export_archive(settings, data)
     keys = ("qid", "question", "type", "answerable", "claim", "mutations", "fabricated")
     cases = [{k: c[k] for k in keys if k in c} for c in runner.load_cases(settings)]  # same shape as the server's
     (data / "cases.json").write_text(json.dumps(cases, indent=1), encoding="utf-8")
@@ -92,6 +124,8 @@ def build(settings: Settings, out: Path) -> dict[str, Any]:
         "python_files": {rel: _sha(ROOT / rel) for rel in BROWSER_MODULES},
         # download size (model + tokenizer, from the Hub's file listing) for the progress bar
         "model": {"repo": repo, "revision": revision, "file": onnx_file, "dtype": "q8", "download_bytes": 95_900_000},
+        "reader": {"repo": "onnx-community/tinyroberta-squad2-ONNX", "revision": "7c9f69b7e6228375169a4553bcfa6639152e3a69",
+                   "dtype": "q8", "download_bytes": 85_700_000},
         "evidence_generated_at": json.loads((results / EVIDENCE).read_text(encoding="utf-8"))["generated_at"],
     }
     (data / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
