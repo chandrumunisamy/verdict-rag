@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdict</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235b5bd6' d='M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
+  --text: #16181d; --muted: #5d6573; --faint: #8a93a3;
+  --accent: #5b5bd6; --accent-soft: #ececfd;
+  --ok: #1f8a4c; --ok-soft: #e4f5ea; --warn: #a86400; --warn-soft: #fdf1dc;
+  --bad: #c2362f; --bad-soft: #fbe7e6; --none: #6b7280; --none-soft: #eef0f3;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  --radius: 12px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115; --surface: #171a21; --surface-2: #1e222b; --border: #2a2f3a;
+    --text: #e8eaee; --muted: #a2a9b6; --faint: #727a88;
+    --accent: #8b8bf5; --accent-soft: #262748;
+    --ok: #4cc27f; --ok-soft: #173325; --warn: #e9a23b; --warn-soft: #3a2c14;
+    --bad: #f0716a; --bad-soft: #3d1d1c; --none: #9aa1ad; --none-soft: #252a33;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; color: inherit; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+header.top { display: flex; align-items: center; gap: 14px; padding: 18px 0 8px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+.brand svg { width: 26px; height: 26px; color: var(--accent); }
+.tagline { color: var(--muted); }
+.pill { margin-left: auto; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.dot.on { background: var(--ok); } .dot.off { background: var(--warn); }
+
+.ask { padding: 14px 0 6px; }
+form.bar { display: flex; gap: 8px; }
+form.bar input { flex: 1; min-width: 0; padding: 13px 16px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); outline: none; }
+form.bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.btn { padding: 0 20px; border-radius: var(--radius); border: 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: .55; cursor: default; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-size: 14px; }
+.seg button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
+.seg button:disabled { opacity: .45; cursor: not-allowed; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; color: var(--muted); }
+.chip:hover { border-color: var(--accent); color: var(--text); }
+.chip b { font-weight: 600; color: var(--accent); margin-right: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; padding: 16px 0 40px; align-items: start; }
+@media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
+.card h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 13px; }
+
+/* verdict card */
+.verdict { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 18px; align-items: start; }
+.answer { font-size: 17px; line-height: 1.7; }
+.answer .claim { border-radius: 4px; padding: 1px 2px; }
+.answer .claim.supported { background: var(--ok-soft); }
+.answer .claim.partially_supported { background: var(--warn-soft); }
+.answer.abstain { color: var(--muted); font-style: italic; }
+.cite { display: inline-block; font: 600 11px/1 var(--mono); color: var(--accent); background: var(--accent-soft); padding: 3px 5px; border-radius: 5px; margin: 0 1px; cursor: pointer; vertical-align: 2px; border: 0; }
+.gauge { text-align: center; min-width: 120px; }
+.gauge .num { font-size: 26px; font-weight: 700; }
+.gauge .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.factors { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.factor { font-size: 12.5px; background: var(--surface-2); border-radius: 8px; padding: 5px 9px; color: var(--muted); }
+.factor b { color: var(--text); }
+.usage { margin-top: 12px; font-size: 12.5px; color: var(--faint); }
+
+/* conflicts */
+.conflict { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+.conflict .head { font-weight: 700; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .vs { grid-template-columns: 1fr; } }
+.side { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.side.win { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+.side .t { font-weight: 600; font-size: 13px; }
+.ruling { margin-top: 10px; font-size: 14px; }
+
+/* claims */
+.claimrow { display: grid; grid-template-columns: 128px minmax(0,1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.claimrow:first-of-type { border-top: 0; padding-top: 0; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap; height: fit-content; }
+.badge.supported { color: var(--ok); background: var(--ok-soft); }
+.badge.partially_supported { color: var(--warn); background: var(--warn-soft); }
+.badge.contradicted { color: var(--bad); background: var(--bad-soft); }
+.badge.unsupported { color: var(--bad); background: var(--bad-soft); }
+.badge.pending { color: var(--none); background: var(--none-soft); }
+.claimtext.dropped { text-decoration: line-through; color: var(--muted); }
+.quote { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--border); color: var(--muted); font-size: 14px; }
+.note { font-size: 12.5px; color: var(--warn); margin-top: 6px; }
+.withheld { font-size: 12px; color: var(--bad); font-weight: 600; margin-left: 6px; }
+
+/* timeline */
+ol.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline > li { position: relative; padding: 0 0 14px 22px; }
+.timeline > li::before { content: ""; position: absolute; left: 5px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.timeline > li::after { content: ""; position: absolute; left: 9px; top: 18px; bottom: 0; width: 1px; background: var(--border); }
+.timeline > li:last-child::after { display: none; }
+.timeline > li.live::before { animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.timeline .name { font-weight: 600; font-size: 14px; }
+.timeline .t { float: right; font: 12px var(--mono); color: var(--faint); }
+.timeline .d { font-size: 13px; color: var(--muted); }
+.timeline ul { margin: 4px 0 0; padding-left: 16px; font-size: 13px; color: var(--muted); }
+
+/* evidence */
+.ev { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; cursor: pointer; background: var(--surface); }
+.ev.cited { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.ev .top { display: flex; gap: 8px; align-items: baseline; }
+.ev .sid { font: 700 12px var(--mono); color: var(--accent); }
+.ev .title { font-weight: 600; font-size: 13.5px; }
+.ev .meta { font-size: 12px; color: var(--faint); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; }
+.ev .txt { font-size: 13px; color: var(--muted); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.ev.open .txt { -webkit-line-clamp: unset; }
+.relbar { height: 4px; border-radius: 4px; background: var(--surface-2); margin-top: 8px; overflow: hidden; }
+.relbar > i { display: block; height: 100%; background: var(--accent); }
+.status-superseded { color: var(--bad); font-weight: 600; }
+.tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); }
+.tag.danger { background: var(--bad-soft); color: var(--bad); }
+.ev.quarantine { border-color: var(--bad); background: var(--bad-soft); cursor: default; }
+.ev.quarantine .txt { text-decoration: line-through; }
+.toolbar { display: flex; gap: 8px; margin-top: 12px; }
+.ghost { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; color: var(--muted); }
+.ghost:hover { border-color: var(--accent); color: var(--text); }
+
+/* compare + search */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 16px 0 40px; }
+.four { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; padding: 16px 0 40px; }
+@media (max-width: 960px) { .two, .four { grid-template-columns: 1fr; } }
+.hit { border-left: 4px solid var(--c, var(--border)); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
+.hit .h { font-weight: 600; } .hit .s { color: var(--faint); font: 11.5px var(--mono); }
+
+/* empty state */
+.how { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; padding: 18px 0 40px; }
+@media (max-width: 960px) { .how { grid-template-columns: 1fr 1fr; } }
+.step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.step .n { font: 700 12px var(--mono); color: var(--accent); }
+.step .k { font-weight: 700; margin: 4px 0; }
+.step p { margin: 0; font-size: 13.5px; color: var(--muted); }
+.err { border: 1px solid var(--bad); background: var(--bad-soft); color: var(--bad); padding: 12px 14px; border-radius: var(--radius); margin-top: 16px; }
+
+dialog { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: min(760px, 92vw); max-height: 82vh; padding: 0; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog .dh { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+dialog .db { padding: 16px 18px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+dialog mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 1px 0; }
+.x { margin-left: auto; border: 0; background: var(--surface-2); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+[hidden] { display: none !important; }
+/* verification sandbox */
+.note-bar { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; }
+.live { background: var(--ok-soft); color: var(--ok); font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.recorded { background: var(--warn-soft); color: var(--warn); font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.acc { color: var(--ok); font-weight: 700; white-space: nowrap; }
+.rej { color: var(--bad); font-weight: 700; white-space: nowrap; }
+.meta-grid { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 8px 0; }
+.meta-grid b { color: var(--text); font-family: var(--mono); }
+.case { border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+.case > summary { cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.case > div { padding: 0 12px 12px; }
+.why { font-size: 12px; color: var(--faint); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.controls select, .controls textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+textarea#sb-claim { width: 100%; min-height: 64px; margin-top: 8px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.btn.sm { padding: 8px 14px; }
+.tblwrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"/></svg>
+      Verdict
+    </div>
+    <span class="tagline">RAG that puts every answer on trial</span>
+    <span class="pill" id="status"><span class="dot"></span>connecting…</span>
+  </header>
+
+  <section class="ask">
+    <form class="bar" id="form">
+      <input id="q" placeholder="Ask about Quillon Robotics' policies, services, incidents or products…" autocomplete="off" aria-label="Question">
+      <button class="btn" id="go" type="submit">Ask</button>
+    </form>
+    <div class="row">
+      <div class="seg" id="modes" role="tablist">
+        <button data-mode="sandbox">Verification sandbox</button>
+        <button data-mode="trial" class="active">Trial</button>
+        <button data-mode="compare">vs naive RAG</button>
+        <button data-mode="search">Retrievers</button>
+      </div>
+      <div class="chips" id="examples"></div>
+    </div>
+    <div class="note-bar" id="mode-note" hidden></div>
+  </section>
+
+  <section id="empty">
+    <div class="how">
+      <div class="step"><div class="n">01 · PLAN</div><div class="k">The Clerk</div><p>Classifies the question and writes search queries, keeping IDs like INC-2041 intact.</p></div>
+      <div class="step"><div class="n">02 · DISCOVERY</div><div class="k">Hybrid search</div><p>BM25 + embeddings fused with RRF, re-ordered by a cross-encoder. A firewall quarantines passages that try to instruct the AI.</p></div>
+      <div class="step"><div class="n">03 · TESTIMONY</div><div class="k">The Advocate</div><p>Drafts the answer as atomic, cited claims. If a hop is missing, it asks for another search.</p></div>
+      <div class="step"><div class="n">04 · CROSS-EXAM</div><div class="k">The Skeptic</div><p>Rules on every claim with a verbatim quote. Code checks the quote exists and every number matches. Failed claims trigger a new search.</p></div>
+      <div class="step"><div class="n">05 · VERDICT</div><div class="k">The Judge</div><p>Plain code, no LLM: keeps only claims that survived, flags conflicting sources, scores trust, or abstains.</p></div>
+    </div>
+  </section>
+
+  <section id="view-trial" class="grid" hidden>
+    <div>
+      <div class="card" id="verdict-card"><h3>Verdict</h3><div class="muted">Waiting for the trial to finish…</div></div>
+      <div id="conflicts"></div>
+      <div class="card"><h3>Cross-examination</h3><div id="claims" class="muted small">No testimony yet.</div></div>
+      <div id="trial-error"></div>
+    </div>
+    <aside>
+      <div class="card"><h3>Trial timeline</h3><ol class="timeline" id="timeline"></ol></div>
+      <div class="card"><h3>Evidence <span class="faint" id="ev-count"></span></h3><div id="evidence"></div></div>
+    </aside>
+  </section>
+
+  <section id="view-compare" class="two" hidden>
+    <div class="card"><h3>Naive RAG · dense top-5, one LLM call</h3><div id="cmp-naive" class="muted">…</div></div>
+    <div class="card"><h3>Verdict · hybrid + rerank + cross-examination</h3><div id="cmp-verdict" class="muted">…</div></div>
+  </section>
+
+  <section id="view-search" hidden><div class="four" id="search-cols"></div></section>
+
+  <section id="view-sandbox" hidden>
+    <div class="card">
+      <h3>What this sandbox tests</h3>
+      <div>The project's core claim: <b>given the same evidence, the verifier accepts a correct answer, rejects a plausible but wrong change, and abstains when the knowledge base has no answer.</b> Each question gets 3 proposed answers (the correct one plus 2 wrong changes, or 3 fabricated ones for unanswerable questions) in random order. The first accepted proposal is what a user would see; if none is accepted, the system abstains.</div>
+      <div class="legend"><span class="live">LIVE</span> sections 1 and 2 run on this server on every click, with synthetic test data only, no paid API (the NLI model runs locally on CPU). <span class="recorded">RECORDED</span> section 3 was measured offline and is shown as saved.</div>
+      <div class="note-bar" id="sb-model"></div>
+    </div>
+
+    <div class="card">
+      <h3>1 · Run a fresh sandbox run <span class="live">LIVE</span></h3>
+      <div class="controls">
+        <label class="small muted" for="sb-n">Questions to sample</label>
+        <select id="sb-n"><option value="8" selected>8 (about 10-20 s)</option><option value="16">16</option><option value="43">all 43 (1-2 min)</option></select>
+        <button class="btn sm" id="sb-run">Run fresh sandbox run</button>
+        <span class="small muted" id="sb-status"></span>
+      </div>
+      <div id="sb-result"></div>
+    </div>
+
+    <div class="card">
+      <h3>2 · Verify your own claim <span class="live">LIVE</span></h3>
+      <div class="controls">
+        <select id="sb-q" aria-label="Question"></select>
+      </div>
+      <div class="controls" id="sb-presets"></div>
+      <textarea id="sb-claim" aria-label="Claim to verify"></textarea>
+      <div class="controls"><button class="btn sm" id="sb-verify">Verify claim</button><span class="small muted" id="sb-vstatus"></span></div>
+      <div id="sb-vresult"></div>
+    </div>
+
+    <div class="card">
+      <h3>3 · Recorded benchmark: rules vs model <span class="recorded">RECORDED</span></h3>
+      <div id="sb-bench" class="small muted">Loading…</div>
+    </div>
+  </section>
+</div>
+
+<dialog id="doc">
+  <div class="dh"><strong id="doc-title"></strong><span class="faint small" id="doc-meta"></span><button class="x" id="doc-close">Close</button></div>
+  <div class="db" id="doc-body"></div>
+</dialog>
+
+<script src="/static/sandbox_ui.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const VERDICT_LABEL = { supported: "✓ Supported", partially_supported: "◐ Partial", contradicted: "✗ Contradicted", unsupported: "✗ Unsupported", pending: "… Pending" };
+const MODE_LABEL = { bm25: "BM25 (keywords)", dense: "Dense (embeddings)", hybrid: "Hybrid (RRF)", hybrid_rerank: "Hybrid + cross-encoder" };
+let mode = "trial", llm = false, source = null, evidence = {}, quarantined = [], lastResult = null, sandboxModel = null, sbCases = [], sbLoaded = false, booted = false;
+
+function setLive(ready) {
+  ["#sb-run", "#sb-verify"].forEach((sel) => ($(sel).disabled = !ready));
+  $("#sb-status").textContent = ready ? "" : "Live runs unlock when the models finish loading (the server just started).";
+}
+
+async function init() {
+  const st = await fetch("/api/status").then((r) => r.json()).catch(() => ({ warming_up: true }));
+  if (st.warming_up) {
+    $("#status").innerHTML = st.error ? `<span class="dot off"></span>Startup failed: ${esc(st.error)}`
+      : `<span class="dot off"></span>Starting up: loading models${st.seconds_since_start != null ? ` (${st.seconds_since_start} s)` : ""}…`;
+    if (!booted) { booted = true; setMode("sandbox"); }
+    setLive(false);
+    if (!st.error) setTimeout(init, 2000);
+    return;
+  }
+  setLive(true);
+  llm = st.llm;
+  $("#status").innerHTML = llm
+    ? `<span class="dot on"></span>Claude · ${esc(st.model)} · ${st.documents} docs / ${st.chunks} chunks`
+    : `<span class="dot off"></span>Public demo · no LLM API · ${st.documents} docs / ${st.chunks} chunks`;
+  if (st.quarantined_chunks) $("#status").innerHTML += ` · <span title="passages that try to instruct the model are never shown to it">🛡 ${st.quarantined_chunks} quarantined</span>`;
+  if (!llm) {
+    document.querySelectorAll('[data-mode="trial"],[data-mode="compare"]').forEach((b) => { b.disabled = true; b.title = "Needs an Anthropic API key; switched off in this public demo so clicks cost nothing"; });
+    $("#mode-note").hidden = false;
+    $("#mode-note").textContent = "Trial and vs naive RAG run the Claude pipeline and need an Anthropic API key, so they are switched off in this public demo. The Verification sandbox and Retrievers tabs run live.";
+  }
+  sandboxModel = st.sandbox_model;
+  renderModelNote();
+  if (!booted) { booted = true; setMode(llm ? "trial" : "sandbox"); }
+  const ex = await fetch("/api/examples").then((r) => r.json());
+  $("#examples").innerHTML = ex.map((e) => `<button class="chip" data-q="${esc(e.question)}"><b>${esc(e.type.replace("_", " "))}</b>${esc(e.question)}</button>`).join("");
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+  const sandbox = m === "sandbox";
+  $("#form").hidden = sandbox;
+  $("#examples").hidden = sandbox;
+  if (sandbox) { show("view-sandbox"); loadSandbox(); }
+  else if (!$("#view-sandbox").hidden) show("empty");
+}
+
+function show(view) {
+  ["empty", "view-trial", "view-compare", "view-search", "view-sandbox"].forEach((id) => ($("#" + id).hidden = id !== view));
+}
+
+// ---------------------------------------------------------------- trial
+function runTrial(q, onDone) {
+  if (source) source.close();
+  evidence = {}; quarantined = []; lastResult = null;
+  $("#timeline").innerHTML = ""; $("#evidence").innerHTML = ""; $("#conflicts").innerHTML = ""; $("#trial-error").innerHTML = "";
+  $("#claims").innerHTML = '<span class="muted small">No testimony yet.</span>';
+  $("#verdict-card").innerHTML = '<h3>Verdict</h3><div class="muted">The trial is in session…</div>';
+  $("#ev-count").textContent = "";
+  source = new EventSource("/api/ask?q=" + encodeURIComponent(q));
+  source.onmessage = (msg) => {
+    const ev = JSON.parse(msg.data);
+    handle(ev);
+    if (ev.stage === "result" || ev.stage === "error") { source.close(); source = null; $("#go").disabled = false; onDone && onDone(ev); }
+  };
+  source.onerror = () => {
+    if (source) { source.close(); source = null; }
+    $("#go").disabled = false;
+    $("#trial-error").innerHTML = '<div class="err">Lost the connection before the verdict arrived (the server may be busy: only a few trials run at once). Try again.</div>';
+  };
+}
+
+function step(name, t, detail, live = false) {
+  document.querySelectorAll("#timeline li.live").forEach((li) => li.classList.remove("live"));
+  const li = document.createElement("li");
+  if (live) li.className = "live";
+  li.innerHTML = `<span class="t">${t.toFixed(1)}s</span><div class="name">${name}</div>${detail || ""}`;
+  $("#timeline").appendChild(li);
+}
+
+function handle(ev) {
+  const t = ev.t ?? 0;
+  if (ev.stage === "start") step("Question received", t, "", true);
+  if (ev.stage === "plan") step(`Plan · ${esc(ev.intent.replace("_", "-"))}`, t,
+    `<div class="d">${esc(ev.reasoning)}</div>${ev.override ? `<div class="note">⚑ ${esc(ev.override)}</div>` : ""}<ul>${ev.queries.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>`, true);
+  if (ev.stage === "retrieve") {
+    const why = { initial: "Discovery", follow_up: "Follow-up search (self-ask)", corrective: "Corrective search" }[ev.reason] || "Search";
+    const links = ev.added.filter((e) => e.via && e.via !== "search").length;
+    const newQ = (ev.quarantined || []).filter((x) => !quarantined.some((y) => y.chunk_id === x.chunk_id));
+    quarantined.push(...newQ);
+    step(`${why}${ev.round ? " · round " + ev.round : ""}`, t, `<div class="d">+${ev.added.length} new passage${ev.added.length === 1 ? "" : "s"}${links ? ` (${links} via version link)` : ""}${ev.reason !== "initial" ? ": " + ev.queries.map(esc).join(" · ") : ""}</div>${newQ.length ? `<div class="note">🛡 ${newQ.length} passage${newQ.length > 1 ? "s" : ""} quarantined: instructions aimed at the AI</div>` : ""}`, true);
+    ev.added.forEach((e) => (evidence[e.sid] = e));
+    renderEvidence(new Set());
+  }
+  if (ev.stage === "draft") {
+    step(`Testimony · ${ev.claims.length} claim${ev.claims.length === 1 ? "" : "s"}`, t,
+      ev.follow_up_queries.length ? `<div class="d">Missing facts → ${ev.follow_up_queries.map(esc).join(" · ")}</div>` : (!ev.answerable ? '<div class="d">Advocate: evidence does not answer this</div>' : ""), true);
+    renderClaims(ev.claims.map((c, i) => ({ index: i + 1, text: c.text, source_ids: c.source_ids, verdict: "pending", notes: [] })));
+  }
+  if (ev.stage === "cross_examine") {
+    const ok = ev.claims.filter((c) => c.verdict === "supported" || c.verdict === "partially_supported").length;
+    step("Cross-examination", t, `<div class="d">${ok}/${ev.claims.length} claims survived${ev.conflicts.length ? ` · ${ev.conflicts.length} source conflict${ev.conflicts.length > 1 ? "s" : ""}` : ""}</div>`, true);
+    renderClaims(ev.claims);
+  }
+  if (ev.stage === "verdict") step(`Verdict · ${ev.abstained ? "abstained" : "trust " + ev.trust_score}`, t, `<div class="d">${ev.usage.calls} LLM calls · ${(ev.usage.input_tokens + ev.usage.output_tokens).toLocaleString()} tokens</div>`);
+  if (ev.stage === "result") renderResult(ev.result);
+  if (ev.stage === "error") $("#trial-error").innerHTML = `<div class="err">${esc(ev.message)}</div>`;
+}
+
+function citeChips(ids) { return ids.map((s) => `<button class="cite" data-sid="${esc(s)}">${esc(s)}</button>`).join(""); }
+
+function renderClaims(claims) {
+  $("#claims").innerHTML = claims.length ? claims.map((c) => {
+    const kept = c.verdict === "supported" || c.verdict === "partially_supported";
+    const done = c.verdict !== "pending";
+    return `<div class="claimrow">
+      <div><span class="badge ${c.verdict}">${VERDICT_LABEL[c.verdict]}</span></div>
+      <div>
+        <span class="claimtext ${done && !kept ? "dropped" : ""}">${esc(c.text)}</span> ${citeChips(c.source_ids)}
+        ${done && !kept ? '<span class="withheld">withheld from answer</span>' : ""}
+        ${c.quote ? `<blockquote class="quote">“${esc(c.quote)}” <span class="faint small">— ${esc(c.quote_source)}${c.quote_match != null ? " · match " + Math.round(c.quote_match * 100) + "%" : ""}</span></blockquote>` : ""}
+        ${c.explanation ? `<div class="small muted" style="margin-top:4px">${esc(c.explanation)}</div>` : ""}
+        ${(c.notes || []).map((n) => `<div class="note">⚑ ${esc(n)}</div>`).join("")}
+      </div></div>`;
+  }).join("") : '<span class="muted small">The advocate drafted no claims.</span>';
+}
+
+function renderEvidence(cited) {
+  const items = Object.values(evidence);
+  $("#ev-count").textContent = items.length ? `· ${items.length}` : "";
+  $("#evidence").innerHTML = items.map((e) => `
+    <div class="ev ${cited.has(e.sid) ? "cited" : ""}" data-sid="${esc(e.sid)}">
+      <div class="top"><span class="sid">${esc(e.sid)}</span><span class="title">${esc(e.title)}</span>${e.via && e.via !== "search" ? `<span class="tag" title="${esc(e.via)}">version link</span>` : ""}</div>
+      <div class="meta"><span>${esc(e.section)}</span><span>${esc(e.effective_date)}</span><span class="${e.status === "superseded" ? "status-superseded" : ""}">${esc(e.status)}</span></div>
+      <div class="meta"><span>BM25 ${e.bm25_rank ? "#" + e.bm25_rank : "–"}</span><span>Dense ${e.dense_rank ? "#" + e.dense_rank : "–"}</span><span>round ${e.round}</span></div>
+      <div class="relbar" title="cross-encoder relevance ${e.relevance}"><i style="width:${Math.round((e.relevance || 0) * 100)}%"></i></div>
+      <div class="txt">${esc(e.text)}</div>
+    </div>`).join("") + quarantined.map((x) => `
+    <div class="ev quarantine" title="${esc(x.reason)}">
+      <div class="top"><span class="tag danger">🛡 quarantined</span><span class="title">${esc(x.title)}</span></div>
+      <div class="meta"><span>${esc(x.section)}</span><span>${esc(x.reason)}</span></div>
+      <div class="txt">${esc(x.text)}</div>
+    </div>`).join("");
+}
+
+function trustColor(r) { return r.abstained ? "var(--none)" : r.trust_score >= 75 ? "var(--ok)" : r.trust_score >= 45 ? "var(--warn)" : "var(--bad)"; }
+
+function gauge(r) {
+  const pct = r.abstained ? 0 : r.trust_score, c = 2 * Math.PI * 34, col = trustColor(r);
+  return `<div class="gauge"><svg width="96" height="96" viewBox="0 0 80 80" aria-label="trust ${pct}">
+      <circle cx="40" cy="40" r="34" fill="none" stroke="var(--surface-2)" stroke-width="8"/>
+      ${pct > 0 ? `<circle cx="40" cy="40" r="34" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="${(c * pct) / 100} ${c}" transform="rotate(-90 40 40)"/>` : ""}
+      <text x="40" y="46" text-anchor="middle" font-size="20" font-weight="700" fill="var(--text)">${r.abstained ? "–" : pct}</text></svg>
+    <div class="lbl" style="color:${col}">${esc(r.trust_label)}</div></div>`;
+}
+
+function answerHtml(r) {
+  if (r.abstained) return `<div class="answer abstain">${esc(r.answer)}</div>`;
+  return `<div class="answer">${r.claims.filter((c) => c.kept).map((c) =>
+    `<span class="claim ${c.verdict}">${esc(c.text)}</span>${citeChips(c.source_ids)}`).join(" ")}</div>`;
+}
+
+function renderResult(r) {
+  const f = r.trust_factors;
+  $("#verdict-card").innerHTML = `<h3>Verdict</h3><div class="verdict"><div>${answerHtml(r)}
+      ${r.abstained ? "" : `<div class="factors">
+        <span class="factor">Claims verified <b>${Math.round(f.claim_support * 100)}%</b></span>
+        <span class="factor">Retrieval confidence <b>${Math.round(f.retrieval_confidence * 100)}%</b></span>
+        <span class="factor">Conflicts <b>${f.conflict_factor < 1 ? "unresolved" : r.conflicts.length ? "resolved" : "none"}</b></span></div>`}
+      <div class="usage">${r.usage.calls} LLM calls · ${(r.usage.input_tokens + r.usage.output_tokens).toLocaleString()} tokens · ${r.seconds}s · ${r.rounds} extra retrieval round${r.rounds === 1 ? "" : "s"} · trial ${esc(r.trial_id)}</div>
+      <div class="toolbar"><button class="ghost" id="export">Download trial record (JSON)</button></div>
+    </div>${gauge(r)}</div>`;
+  lastResult = r;
+  $("#conflicts").innerHTML = r.conflicts.map((c) => `
+    <div class="conflict"><div class="head">⚠ Sources disagree: ${esc(c.topic)}</div>
+      <div class="vs">${[c.a, c.b].map((s) => `<div class="side ${c.preferred === s.sid ? "win" : ""}">
+        <div class="t">${esc(s.sid)} · ${esc(s.title)} <span class="faint">(${esc(s.date)}${s.status ? ", " + esc(s.status) : ""})</span>${c.preferred === s.sid ? ' <span style="color:var(--ok)">✓ authoritative</span>' : ""}</div>
+        <div>${esc(s.statement)}</div></div>`).join("")}</div>
+      <div class="ruling"><b>Ruling:</b> ${esc(c.resolution)}</div></div>`).join("");
+  renderClaims(r.claims);
+  r.evidence.forEach((e) => (evidence[e.sid] = e));
+  quarantined = r.quarantined || quarantined;
+  renderEvidence(new Set(r.claims.filter((c) => c.kept).flatMap((c) => c.source_ids)));
+}
+
+// ---------------------------------------------------------------- compare
+async function runCompare(q) {
+  $("#cmp-naive").innerHTML = '<span class="muted">Asking…</span>';
+  $("#cmp-verdict").innerHTML = '<span class="muted">The trial is in session…</span>';
+  fetch("/api/baseline?q=" + encodeURIComponent(q)).then((r) => r.json()).then((b) => {
+    $("#cmp-naive").innerHTML = `<div class="answer ${b.abstained ? "abstain" : ""}">${esc(b.answer)}</div>
+      <div class="usage">${b.llm_calls} LLM call · ${b.seconds}s · no verification</div>
+      <div style="margin-top:12px">${b.evidence.map((e) => `<div class="hit"><span class="h">${esc(e.sid)} · ${esc(e.header)}</span></div>`).join("")}</div>`;
+  }).catch((e) => ($("#cmp-naive").innerHTML = `<div class="err">${esc(e)}</div>`));
+  runTrial(q, (ev) => {
+    if (ev.stage !== "result") { $("#cmp-verdict").innerHTML = `<div class="err">${esc(ev.message)}</div>`; return; }
+    const r = ev.result;
+    $("#cmp-verdict").innerHTML = `<div class="verdict"><div>${answerHtml(r)}
+      ${r.conflicts.map((c) => `<div class="note">⚠ Sources disagree on ${esc(c.topic)}: ${esc(c.resolution)}</div>`).join("")}
+      <div class="usage">${r.usage.calls} LLM calls · ${r.seconds}s · ${r.claims.filter((c) => !c.kept).length} claim(s) withheld</div></div>${gauge(r)}</div>
+      <div class="small muted" style="margin-top:10px">Switch to the Trial tab to see the full cross-examination.</div>`;
+  });
+}
+
+// ---------------------------------------------------------------- retrievers
+const hues = {};
+function hue(doc) { if (!(doc in hues)) hues[doc] = `hsl(${(Object.keys(hues).length * 67) % 360} 65% 55%)`; return hues[doc]; }
+async function runSearch(q) {
+  $("#search-cols").innerHTML = '<div class="muted">Searching…</div>';
+  const res = await fetch("/api/search?k=6&q=" + encodeURIComponent(q)).then((r) => r.json());
+  $("#search-cols").innerHTML = Object.entries(res).map(([m, hits]) => `<div class="card"><h3>${MODE_LABEL[m]}</h3>
+    ${hits.map((h, i) => `<div class="hit" style="--c:${hue(h.chunk.doc_id)}"><div class="h">${i + 1}. ${esc(h.chunk.title)}${h.chunk.metadata.injection_risk ? ' <span class="tag danger" title="' + esc(h.chunk.metadata.injection_risk) + '">🛡 quarantined in trials</span>' : ""}${h.chunk.metadata.status === "superseded" ? ' <span class="tag danger">superseded</span>' : ""}</div>
+      <div class="muted">${esc(h.chunk.section)}</div>
+      <div class="s">${m === "hybrid_rerank" ? "rerank " + h.rerank_score.toFixed(2) : m === "hybrid" ? "rrf " + h.rrf_score.toFixed(4) : "score " + h.score.toFixed(3)} · bm25 ${h.bm25_rank ?? "–"} · dense ${h.dense_rank ?? "–"}</div></div>`).join("") || '<div class="muted small">no matches</div>'}</div>`).join("");
+}
+
+// ---------------------------------------------------------------- docs
+async function openDoc(sid) {
+  const e = evidence[sid]; if (!e) return;
+  const d = await fetch("/api/docs/" + encodeURIComponent(e.doc_id)).then((r) => r.json());
+  $("#doc-title").textContent = d.title;
+  $("#doc-meta").textContent = `${d.path} · ${d.metadata.effective_date || ""} · ${d.metadata.status || ""}`;
+  let body = esc(d.text);
+  const needle = esc(e.text.replace(/^\.\.\. /, "").split("\n")[0]);
+  const at = needle ? body.indexOf(needle) : -1;  // not String.replace: "$&" in text would be expanded
+  if (at >= 0) body = body.slice(0, at) + `<mark id="hl">${needle}</mark>` + body.slice(at + needle.length);
+  $("#doc-body").innerHTML = body;
+  $("#doc").showModal();
+  document.getElementById("hl")?.scrollIntoView({ block: "center" });
+}
+
+// ---------------------------------------------------------------- wiring
+$("#form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim(); if (!q) return;
+  if (mode === "search") { show("view-search"); runSearch(q); return; }
+  if (!llm) return;
+  $("#go").disabled = true;
+  if (mode === "trial") { show("view-trial"); runTrial(q); }
+  else { show("view-compare"); runCompare(q); }
+});
+$("#modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setMode(b.dataset.mode); });
+$("#examples").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { $("#q").value = c.dataset.q; $("#form").requestSubmit(); } });
+document.addEventListener("click", (e) => {
+  if (e.target.id === "export" && lastResult) {
+    const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `verdict-trial-${lastResult.trial_id}.json` });
+    a.click(); URL.revokeObjectURL(a.href); return;
+  }
+  const c = e.target.closest(".cite"); if (c) { openDoc(c.dataset.sid); return; }
+  const ev = e.target.closest(".ev"); if (ev) ev.classList.toggle("open");
+});
+$("#evidence").addEventListener("dblclick", (e) => { const ev = e.target.closest(".ev"); if (ev) openDoc(ev.dataset.sid); });
+$("#doc-close").addEventListener("click", () => $("#doc").close());
+// ---------------------------------------------------------------- verification sandbox
+const { renderRun, renderVerify, renderBenchmark } = SandboxUI;
+const download = (r, label) => `<a class="ghost" href="/api/sandbox/runs/${encodeURIComponent(r.run_id)}?download=1" download>${label}</a>`;
+
+function renderModelNote() {
+  $("#sb-model").textContent = sandboxModel == null ? "Verifiers: deterministic rules and a local NLI model (loading…)."
+    : sandboxModel !== "not loaded"
+      ? `Verifiers: deterministic rules, and the NLI model ${sandboxModel} (ONNX, CPU). The shipped verdict requires both to accept, because that combination won the recorded benchmark.`
+      : "NLI model not loaded on this server: the sandbox runs the rule checker only.";
+}
+
+async function loadSandbox() {
+  if (sbLoaded) return;
+  sbLoaded = true;
+  renderModelNote();
+  sbCases = await fetch("/api/sandbox/cases").then((r) => r.json());
+  $("#sb-q").innerHTML = sbCases.map((c) => `<option value="${esc(c.qid)}">${esc(c.qid)} · ${esc(c.type.replace("_", " "))} · ${esc(c.question)}</option>`).join("");
+  pickQuestion();
+  const b = await fetch("/api/sandbox/benchmark").then((r) => r.ok ? r.json() : null).catch(() => null);
+  $("#sb-bench").innerHTML = b ? renderBenchmark(b.summary) : "No recorded benchmark on this server.";
+}
+
+function pickQuestion() {
+  const c = sbCases.find((x) => x.qid === $("#sb-q").value);
+  if (!c) return;
+  const presets = SandboxUI.presets(c);
+  $("#sb-presets").innerHTML = '<span class="small muted">Fill in:</span>' + presets.map((p, i) => `<button class="ghost" data-preset="${i}">${esc(p.label)}</button>`).join("");
+  $("#sb-presets").dataset.presets = JSON.stringify(presets.map((p) => p.text));
+  $("#sb-claim").value = presets[0].text;
+}
+
+async function postJSON(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `HTTP ${r.status}`);
+  return data;
+}
+
+$("#sb-run").addEventListener("click", async () => {
+  $("#sb-run").disabled = true;
+  $("#sb-status").textContent = "Running on the server: retrieving evidence and verifying every proposal…";
+  try {
+    const r = await postJSON("/api/sandbox/run", { n: Number($("#sb-n").value) });
+    $("#sb-result").innerHTML = renderRun(r, { download });
+    $("#sb-status").textContent = `Done: fresh run ${r.run_id}.`;
+  } catch (err) { $("#sb-status").textContent = ""; $("#sb-result").innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+  $("#sb-run").disabled = false;
+});
+$("#sb-q").addEventListener("change", pickQuestion);
+$("#sb-presets").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-preset]"); if (!b) return;
+  $("#sb-claim").value = JSON.parse($("#sb-presets").dataset.presets)[Number(b.dataset.preset)];
+});
+$("#sb-verify").addEventListener("click", async () => {
+  $("#sb-verify").disabled = true; $("#sb-vstatus").textContent = "Verifying…";
+  try {
+    const v = await postJSON("/api/sandbox/verify", { qid: $("#sb-q").value, claim: $("#sb-claim").value.trim() });
+    $("#sb-vresult").innerHTML = renderVerify(v, { download }); $("#sb-vstatus").textContent = "";
+  } catch (err) { $("#sb-vstatus").textContent = ""; $("#sb-vresult").innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+  $("#sb-verify").disabled = false;
+});
+
+init();
+</script>
+</body>
+</html>

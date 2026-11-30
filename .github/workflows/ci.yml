@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements.txt ruff
+      - name: Lint
+        run: ruff check verdict tests
+      - name: Unit tests (offline, no API key, no model downloads)
+        run: python -m pytest -q
+
+  retrieval-eval:
+    # Runs the real embedding + reranker models on CPU and fails if quality regresses.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: fastembed-models-v1
+      - run: pip install -r requirements.txt
+      - name: Retrieval ablation
+        run: python -m verdict eval retrieval
+      - name: Quality gate
+        run: |
+          python - <<'EOF'
+          import json, sys
+          rows = json.load(open("eval/results/retrieval.json"))["rows"]
+          final = rows[-1]
+          print(final["label"], "Hit@1", final["hit@1"], "MRR", final["mrr"])
+          sys.exit(0 if final["hit@1"] >= 0.90 and final["mrr"] >= 0.93 else 1)
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-results
+          path: eval/results/retrieval.*

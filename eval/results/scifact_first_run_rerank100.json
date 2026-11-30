@@ -1,0 +1,89 @@
+{
+  "dataset": "BEIR SciFact (test)",
+  "n_docs": 5183,
+  "n_queries": 300,
+  "rows": [
+    {
+      "label": "BM25 (no stemming)",
+      "mode": "bm25",
+      "stem": false,
+      "ndcg@10": 0.67,
+      "ndcg_ci": [
+        0.623,
+        0.714
+      ],
+      "recall@100": 0.886,
+      "p50_ms": 9
+    },
+    {
+      "label": "BM25 (light stemming)",
+      "mode": "bm25",
+      "stem": true,
+      "ndcg@10": 0.684,
+      "ndcg_ci": [
+        0.641,
+        0.728
+      ],
+      "recall@100": 0.903,
+      "p50_ms": 9
+    },
+    {
+      "label": "Dense (bge-small)",
+      "mode": "dense",
+      "stem": true,
+      "ndcg@10": 0.72,
+      "ndcg_ci": [
+        0.676,
+        0.763
+      ],
+      "recall@100": 0.953,
+      "p50_ms": 10
+    },
+    {
+      "label": "Hybrid RRF",
+      "mode": "hybrid",
+      "stem": true,
+      "ndcg@10": 0.727,
+      "ndcg_ci": [
+        0.684,
+        0.767
+      ],
+      "recall@100": 0.965,
+      "p50_ms": 9
+    },
+    {
+      "label": "Hybrid + cross-encoder rerank",
+      "mode": "hybrid_rerank",
+      "stem": true,
+      "ndcg@10": 0.69,
+      "ndcg_ci": [
+        0.645,
+        0.733
+      ],
+      "recall@100": 0.965,
+      "p50_ms": 34261
+    }
+  ],
+  "published": {
+    "bm25": [
+      "BM25 (Elasticsearch), BEIR paper",
+      0.665
+    ],
+    "dense": [
+      "bge-small-en-v1.5, model card (MTEB SciFact test)",
+      0.713
+    ]
+  },
+  "rerank_vs_dense": {
+    "mean_diff": -0.03,
+    "ci_low": -0.063,
+    "ci_high": -0.0,
+    "p_not_better": 0.976
+  },
+  "rerank_vs_bm25": {
+    "mean_diff": 0.005,
+    "ci_low": -0.028,
+    "ci_high": 0.038,
+    "p_not_better": 0.3725
+  }
+}

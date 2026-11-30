@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  Measures the public demo's browser build in a real browser: the benchmark's exhaustive run
+  (seed 0, every proposal) and seeded full runs (seeds 1-5), through the same worker.js the
+  public page uses. Not shipped with the site. To reproduce:
+
+    python -m verdict site --out _site
+    cp deploy/browser_benchmark.html _site/
+    python -m http.server -d _site 8780
+    open http://localhost:8780/browser_benchmark.html   (keep the tab in front, or run Chrome headless)
+    python -m verdict sandbox --summarize browser --platform "<browser, OS, CPU>"
+
+  Each finished run is downloaded as sandbox-run-<id>.json (move them to
+  eval/results/sandbox_runs_browser/), or, with ?report=http://127.0.0.1:PORT/, POSTed to a
+  local receiver instead. Only 127.0.0.1 is accepted as a report address.
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Verdict browser benchmark</title></head>
+<body style="font: 14px system-ui; margin: 20px">
+<h3>Verdict: browser build benchmark</h3>
+<pre id="log"></pre>
+<script type="module">
+const log = (s) => { document.getElementById("log").textContent += s + "\n"; console.log(s); };
+const params = new URLSearchParams(location.search);
+const report = params.get("report");
+const reportOk = report && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(report);
+const plan = [{ seed: 0, budget: 99 }, ...[1, 2, 3, 4, 5].map((seed) => ({ seed, budget: 3 }))];
+const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
+let next = 1;
+const waiting = new Map();
+const ready = new Promise((resolve, reject) => {
+  worker.onmessage = ({ data: m }) => {
+    if (m.type === "model-ready") { log(`model ready at ${m.at} s: ${m.name}`); resolve(); }
+    if (m.type === "model-error" || m.type === "python-error") reject(new Error(m.message));
+    if (m.type === "result" || m.type === "error") {
+      const w = waiting.get(m.id); waiting.delete(m.id);
+      m.type === "result" ? w.resolve(m.record) : w.reject(new Error(m.message));
+    }
+  };
+});
+const call = (msg) => new Promise((resolve, reject) => { const id = next++; waiting.set(id, { resolve, reject }); worker.postMessage({ ...msg, id }); });
+
+try {
+  await ready;
+  log(`user agent: ${navigator.userAgent}; cores ${navigator.hardwareConcurrency}`);
+  for (const p of plan) {
+    const r = await call({ type: "run", n: 43, seed: p.seed, budget: p.budget });
+    r.versions.user_agent = navigator.userAgent;
+    const body = JSON.stringify(r, null, 1);
+    if (reportOk) await fetch(report, { method: "POST", body });
+    else {
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([body], { type: "application/json" })), download: `sandbox-run-${r.run_id}.json` });
+      a.click();
+    }
+    log(`seed ${p.seed} budget ${p.budget}: run ${r.run_id}, ${r.seconds} s, model p50 ${r.metrics.model.latency_ms.p50} ms`);
+  }
+  log("DONE");
+} catch (e) { log("ERROR " + e.message); }
+</script>
+</body>
+</html>

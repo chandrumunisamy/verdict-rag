@@ -1,0 +1,15 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+eval/results/e2e.json
+# scifact.json and retrieval.json are kept: they back the numbers in the README
+.ruff_cache/
+.cache/audit/
+build/
+*.egg-info/
+.review/
+.claude/
+_site/

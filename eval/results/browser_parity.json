@@ -1,0 +1,58 @@
+{
+ "browser_run": "997600cd9301",
+ "python_run": "f6f0e8237241",
+ "browser_versions": {
+  "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
+  "where": "browser",
+  "evidence": "recorded 2026-11-29T04:34:03+00:00",
+  "site_commit": "local build",
+  "pyodide": "0.27.7",
+  "sandbox": "v2"
+ },
+ "python_versions": {
+  "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8",
+  "embedding": "BAAI/bge-small-en-v1.5",
+  "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "sandbox": "v2"
+ },
+ "proposals": 141,
+ "same_proposals": true,
+ "same_evidence": true,
+ "decisions": {
+  "rules": "141/141",
+  "model": "137/141",
+  "both": "139/141"
+ },
+ "max_abs_score_diff": 0.30764,
+ "same_best_sentence": 130,
+ "disagreements": [
+  {
+   "case": "q22",
+   "pid": "P1",
+   "claim": "In INC-2041 the motor_events table lost its TTL setting.",
+   "browser": "best sentence (E1): entailment (entail 0.50, contra 0.47, neutral 0.02)",
+   "python": "best sentence (E1): contradiction (entail 0.47, contra 0.50, neutral 0.03)"
+  },
+  {
+   "case": "q27",
+   "pid": "P1",
+   "claim": "Cartographer, the service that pushed the bad zone map, is owned by Team Kestrel.",
+   "browser": "best sentence (E1): neutral (entail 0.45, contra 0.10, neutral 0.46)",
+   "python": "best sentence (E1): entailment (entail 0.52, contra 0.09, neutral 0.39)"
+  },
+  {
+   "case": "q29",
+   "pid": "P1",
+   "claim": "Business class may be booked only for flights longer than 8 hours.",
+   "browser": "best sentence (E1): entailment (entail 0.55, contra 0.22, neutral 0.23)",
+   "python": "best sentence (E4): contradiction (entail 0.31, contra 0.54, neutral 0.15)"
+  },
+  {
+   "case": "q32",
+   "pid": "P2",
+   "claim": "The Mk4 runs for 12 hours at its rated payload.",
+   "browser": "best sentence (E2): neutral (entail 0.49, contra 0.01, neutral 0.50)",
+   "python": "best sentence (E2): entailment (entail 0.66, contra 0.00, neutral 0.34)"
+  }
+ ]
+}

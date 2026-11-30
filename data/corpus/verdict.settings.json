@@ -1,0 +1,54 @@
+{
+  "rerank_strategy": "fuse",
+  "rerank_weight": 5.0,
+  "calibration": {
+    "options": [
+      {
+        "strategy": "fuse",
+        "weight": 1.0,
+        "label": "reranker vote x1",
+        "dev": 0.975,
+        "held_out": 0.8438
+      },
+      {
+        "strategy": "fuse",
+        "weight": 2.0,
+        "label": "reranker vote x2",
+        "dev": 0.9625,
+        "held_out": 0.875
+      },
+      {
+        "strategy": "fuse",
+        "weight": 3.0,
+        "label": "reranker vote x3",
+        "dev": 0.975,
+        "held_out": 0.875
+      },
+      {
+        "strategy": "fuse",
+        "weight": 5.0,
+        "label": "reranker vote x5",
+        "dev": 0.9875,
+        "held_out": 0.9375
+      },
+      {
+        "strategy": "replace",
+        "weight": 1.0,
+        "label": "reranker decides alone",
+        "dev": 0.9875,
+        "held_out": 0.9375
+      }
+    ],
+    "chosen": {
+      "strategy": "fuse",
+      "weight": 5.0,
+      "label": "reranker vote x5",
+      "dev": 0.9875,
+      "held_out": 0.9375
+    },
+    "dev_metric": "MRR on labelled questions",
+    "held_out_metric": "Hit@1 on paraphrases",
+    "n_dev": 40,
+    "n_held_out": 32
+  }
+}

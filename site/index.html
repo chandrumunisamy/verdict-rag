@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdict: verification sandbox</title>
+<meta name="description" content="Live demo of Verdict, a RAG engine that verifies every answer before showing it. The verification runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235b5bd6' d='M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
+  --text: #16181d; --muted: #5d6573; --faint: #8a93a3;
+  --accent: #5b5bd6; --accent-soft: #ececfd;
+  --ok: #1f8a4c; --ok-soft: #e4f5ea; --warn: #a86400; --warn-soft: #fdf1dc;
+  --bad: #c2362f; --bad-soft: #fbe7e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  --radius: 12px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115; --surface: #171a21; --surface-2: #1e222b; --border: #2a2f3a;
+    --text: #e8eaee; --muted: #a2a9b6; --faint: #727a88;
+    --accent: #8b8bf5; --accent-soft: #262748;
+    --ok: #4cc27f; --ok-soft: #173325; --warn: #e9a23b; --warn-soft: #3a2c14;
+    --bad: #f0716a; --bad-soft: #3d1d1c; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+header.top { display: flex; align-items: center; gap: 12px; padding: 18px 0 10px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+.brand svg { width: 26px; height: 26px; color: var(--accent); }
+.tagline { color: var(--muted); }
+.pill { margin-left: auto; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.dot.on { background: var(--ok); } .dot.bad { background: var(--bad); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
+.card h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 13px; }
+.lead { font-size: 16px; }
+.where { margin: 10px 0 0; padding-left: 18px; }
+.where li { margin: 4px 0; }
+.live { background: var(--ok-soft); color: var(--ok); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.recorded { background: var(--warn-soft); color: var(--warn); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.off { background: var(--surface-2); color: var(--muted); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.btn { padding: 8px 16px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: .55; cursor: default; }
+.ghost { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; color: var(--muted); text-decoration: none; }
+.ghost:hover { border-color: var(--accent); color: var(--text); }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.controls select, .controls input { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); max-width: 100%; }
+#sb-q { width: 100%; }
+#sb-seed { width: 140px; }
+textarea#sb-claim { width: 100%; min-height: 64px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+.toolbar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.tblwrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.acc { color: var(--ok); font-weight: 700; white-space: nowrap; }
+.rej { color: var(--bad); font-weight: 700; white-space: nowrap; }
+.why { font-size: 12px; color: var(--faint); }
+.meta-grid { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 8px 0; }
+.meta-grid b { color: var(--text); font-family: var(--mono); }
+.case { border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+.case > summary { cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.case > div { padding: 0 12px 12px; }
+.hit { border-left: 4px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+.hit .h { font-weight: 600; }
+.err { border: 1px solid var(--bad); background: var(--bad-soft); color: var(--bad); padding: 12px 14px; border-radius: var(--radius); margin-top: 12px; }
+.bar { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin-top: 8px; max-width: 420px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; margin-bottom: 6px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-size: 14px; }
+.seg button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; font-size: 13px; }
+.kv > :nth-child(odd) { color: var(--muted); }
+.kv > :nth-child(even) { overflow-wrap: anywhere; }
+pre.cmd { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 12.5px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"/></svg>
+      Verdict
+    </div>
+    <span class="tagline">RAG that puts every answer on trial</span>
+    <span class="pill" id="status"><span class="dot"></span>Loading Python…</span>
+  </header>
+
+  <div class="card">
+    <h3>What this page tests</h3>
+    <div class="lead">Verdict's core claim: <b>given the same evidence, the verifier accepts a correct answer, rejects a plausible but wrong change, and abstains when the knowledge base has no answer.</b></div>
+    <div class="small muted" style="margin-top:8px">Each question gets 3 proposed answers in random order: the correct one plus 2 wrong changes (a number, unit, product, qualifier, outdated version, injected instruction…), or 3 made-up answers when the documents don't contain the answer. The first proposal a verifier accepts is what a user would see; if it accepts none, the system abstains. Two verifiers see identical evidence: deterministic rules and an NLI (natural language inference) model. The shipped verdict needs both to accept.</div>
+    <ul class="where small">
+      <li><span class="live">LIVE</span> on every click, in your browser: choosing questions and proposals (seeded random), the rule checker, the NLI model, scoring and metrics. The Python code is the repository's own, run by <a href="https://pyodide.org">Pyodide</a>; the model runs in ONNX Runtime Web.</li>
+      <li><span class="recorded">RECORDED</span> the evidence passages for each question (retrieved offline by the BM25 + embeddings + cross-encoder index; the Python server retrieves the same passages) and the benchmark tables.</li>
+      <li><span class="off">NOT HERE</span> the full Claude pipeline (Clerk, Advocate, Skeptic, Judge) needs an Anthropic API key: <a href="#local">run it locally</a>.</li>
+    </ul>
+    <div class="small faint" style="margin-top:8px">No server, no sign-in, no API key, no tracking. Network requests: this site's files, Pyodide and Transformers.js from cdn.jsdelivr.net, and the model (96 MB with its tokenizer, then cached by your browser) from huggingface.co. Source: <a href="https://github.com/chandrumunisamy/verdict-rag">github.com/chandrumunisamy/verdict-rag</a>.</div>
+    <div id="load" class="small muted" style="margin-top:10px"></div>
+    <div class="bar" id="load-bar"><i></i></div>
+  </div>
+
+  <div class="card">
+    <h3>1 · Run a fresh sandbox run <span class="live">LIVE</span></h3>
+    <div class="controls">
+      <label class="small muted" for="sb-n">Questions</label>
+      <select id="sb-n"><option value="4" selected>4 (about 15 s)</option><option value="8">8 (about 30 s)</option><option value="16">16</option><option value="43">all 43 (2-3 min)</option></select>
+      <label class="small muted" for="sb-seed">Seed</label>
+      <input id="sb-seed" inputmode="numeric" placeholder="random" aria-label="Seed (optional)">
+      <button class="btn" id="sb-run" disabled>Run fresh sandbox run</button>
+      <span class="small muted" id="sb-status"></span>
+    </div>
+    <div class="small faint" style="margin-top:6px">Leave the seed empty for a new random workload. The same seed gives the same proposals here and in <code>python -m verdict</code>, so any run can be reproduced on the server.</div>
+    <div id="sb-result"></div>
+  </div>
+
+  <div class="card">
+    <h3>2 · Verify your own claim <span class="live">LIVE</span></h3>
+    <div class="controls"><select id="sb-q" aria-label="Question"></select></div>
+    <div class="controls" id="sb-presets"></div>
+    <textarea id="sb-claim" aria-label="Claim to verify" maxlength="400"></textarea>
+    <div class="controls"><button class="btn" id="sb-verify" disabled>Verify claim</button><span class="small muted" id="sb-vstatus"></span></div>
+    <div id="sb-vresult"></div>
+  </div>
+
+  <div class="card">
+    <h3>3 · Benchmark: rules vs model <span class="recorded">RECORDED</span></h3>
+    <div class="seg" id="bench-tabs"></div>
+    <div id="sb-bench" class="small muted">Loading…</div>
+  </div>
+
+  <div class="card">
+    <h3>4 · Check what this page runs</h3>
+    <div class="kv" id="facts"><span>Loading…</span><span></span></div>
+  </div>
+
+  <div class="card" id="local">
+    <h3>Run the full system locally</h3>
+    <div class="small">The local server runs everything on this page live, including retrieval, plus the Claude pipeline if you add an API key. Python 3.10+:</div>
+    <pre class="cmd">git clone https://github.com/chandrumunisamy/verdict-rag && cd verdict-rag
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m verdict serve        # http://127.0.0.1:8000, Verification sandbox tab
+python -m verdict sandbox      # re-run the recorded benchmark</pre>
+  </div>
+</div>
+
+<script src="sandbox_ui.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

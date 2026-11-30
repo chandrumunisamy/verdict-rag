@@ -1,0 +1,163 @@
+{
+  "dataset": "BEIR SciFact (test)",
+  "n_docs": 5183,
+  "n_queries": 300,
+  "rows": [
+    {
+      "label": "BM25 (no stemming)",
+      "mode": "bm25",
+      "ndcg@10": 0.67,
+      "ndcg_ci": [
+        0.623,
+        0.714
+      ],
+      "recall@100": 0.886,
+      "p50_ms": 10
+    },
+    {
+      "label": "BM25 (light stemming)",
+      "mode": "bm25",
+      "ndcg@10": 0.684,
+      "ndcg_ci": [
+        0.641,
+        0.728
+      ],
+      "recall@100": 0.903,
+      "p50_ms": 11
+    },
+    {
+      "label": "Dense (bge-small)",
+      "mode": "dense",
+      "ndcg@10": 0.72,
+      "ndcg_ci": [
+        0.676,
+        0.763
+      ],
+      "recall@100": 0.953,
+      "p50_ms": 11
+    },
+    {
+      "label": "Hybrid RRF",
+      "mode": "hybrid",
+      "ndcg@10": 0.727,
+      "ndcg_ci": [
+        0.684,
+        0.767
+      ],
+      "recall@100": 0.965,
+      "p50_ms": 11
+    },
+    {
+      "label": "+ reranker decides alone",
+      "mode": "hybrid_rerank",
+      "ndcg@10": 0.704,
+      "ndcg_ci": [
+        0.662,
+        0.746
+      ],
+      "recall@100": 0.965,
+      "p50_ms": 1719
+    },
+    {
+      "label": "+ reranker vote x1 (calibrated on train) = Verdict",
+      "mode": "hybrid_rerank",
+      "ndcg@10": 0.727,
+      "ndcg_ci": [
+        0.685,
+        0.768
+      ],
+      "recall@100": 0.965,
+      "p50_ms": null
+    }
+  ],
+  "published": {
+    "bm25": [
+      "BM25 (Elasticsearch), BEIR paper",
+      0.665
+    ],
+    "dense": [
+      "bge-small-en-v1.5, model card (MTEB SciFact test)",
+      0.713
+    ],
+    "rerank": [
+      "BM25 + MS MARCO cross-encoder, BEIR paper (via a secondary summary)",
+      0.688
+    ]
+  },
+  "rerank_depth": 20,
+  "calibration": {
+    "options": [
+      {
+        "strategy": "fuse",
+        "weight": 1.0,
+        "label": "reranker vote x1",
+        "dev": 0.7897,
+        "held_out": null
+      },
+      {
+        "strategy": "fuse",
+        "weight": 2.0,
+        "label": "reranker vote x2",
+        "dev": 0.7795,
+        "held_out": null
+      },
+      {
+        "strategy": "fuse",
+        "weight": 3.0,
+        "label": "reranker vote x3",
+        "dev": 0.7755,
+        "held_out": null
+      },
+      {
+        "strategy": "fuse",
+        "weight": 5.0,
+        "label": "reranker vote x5",
+        "dev": 0.7688,
+        "held_out": null
+      },
+      {
+        "strategy": "replace",
+        "weight": 1.0,
+        "label": "reranker decides alone",
+        "dev": 0.761,
+        "held_out": null
+      }
+    ],
+    "chosen": {
+      "strategy": "fuse",
+      "weight": 1.0,
+      "label": "reranker vote x1",
+      "dev": 0.7897,
+      "held_out": null
+    },
+    "split": "train",
+    "n_queries": 150,
+    "metric": "nDCG@10"
+  },
+  "comparisons": {
+    "Verdict vs reranker deciding alone": {
+      "mean_diff": 0.023,
+      "ci_low": 0.005,
+      "ci_high": 0.04,
+      "p_not_better": 0.004
+    },
+    "Verdict vs hybrid RRF": {
+      "mean_diff": 0.001,
+      "ci_low": -0.015,
+      "ci_high": 0.015,
+      "p_not_better": 0.4735
+    },
+    "Verdict vs dense": {
+      "mean_diff": 0.007,
+      "ci_low": -0.022,
+      "ci_high": 0.035,
+      "p_not_better": 0.325
+    },
+    "Verdict vs BM25": {
+      "mean_diff": 0.043,
+      "ci_low": 0.018,
+      "ci_high": 0.067,
+      "p_not_better": 0.0005
+    }
+  }
+}

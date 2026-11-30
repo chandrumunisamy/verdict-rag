@@ -1,0 +1,32 @@
+{"id": "p01", "of": "q01", "question": "How fast must the route planner answer 99% of requests?"}
+{"id": "p02", "of": "q02", "question": "If the Mk4's battery is empty, how long until it is back to 100%?"}
+{"id": "p03", "of": "q03", "question": "How heavy a load can the fourth-generation robot carry?"}
+{"id": "p04", "of": "q04", "question": "What is the annual vacation allowance for full-timers?"}
+{"id": "p05", "of": "q05", "question": "For how long do we keep the unaggregated sensor data that robots send us?"}
+{"id": "p06", "of": "q06", "question": "What is the weekly payment for being the primary pager holder?"}
+{"id": "p07", "of": "q07", "question": "What is the response-time requirement for the most severe pages?"}
+{"id": "p08", "of": "q08", "question": "What cryptographic scheme protects robot firmware from tampering?"}
+{"id": "p09", "of": "q09", "question": "Which language is the fleet path-planning service implemented in?"}
+{"id": "p10", "of": "q10", "question": "When does emergency access to production get revoked automatically?"}
+{"id": "p11", "of": "q11", "question": "What is the shortest time an OTA update can take to reach the whole fleet?"}
+{"id": "p12", "of": "q12", "question": "How many years of parts-and-labour coverage come with a robot by default?"}
+{"id": "p13", "of": "q13", "question": "How much paid leave does the main caregiver get after a new child arrives?"}
+{"id": "p14", "of": "q14", "question": "What is the annual per-robot software subscription price?"}
+{"id": "p15", "of": "q15", "question": "Is there a one-off allowance for buying home office furniture, and how much is it?"}
+{"id": "p16", "of": "q16", "question": "Do I need a medical certificate if I am out sick for several days in a row?"}
+{"id": "p17", "of": "q17", "question": "What does a Q-Series robot do when the route planner is unreachable?"}
+{"id": "p18", "of": "q18", "question": "How many days a year am I allowed to work remotely from overseas?"}
+{"id": "p19", "of": "q19", "question": "What is the robot's maximum velocity at full payload?"}
+{"id": "p20", "of": "q20", "question": "Why did INC-2041 happen?"}
+{"id": "p21", "of": "q21", "question": "What was the total downtime in incident INC-2041?"}
+{"id": "p22", "of": "q22", "question": "In INC-2107, which ClickHouse table had its TTL removed by the migration?"}
+{"id": "p23", "of": "q23", "question": "What benchmark latency numbers does ADR-007 report for the Rust prototype?"}
+{"id": "p24", "of": "q24", "question": "INC-2041 hit a service. Whose team owns it, and who runs that team?"}
+{"id": "p25", "of": "q25", "question": "The June 2025 telemetry data loss happened in a pipeline. Who is the lead of the team that owns it?"}
+{"id": "p26", "of": "q26", "question": "Who should I talk to about pushing a firmware update to robots: which team and which lead?"}
+{"id": "p27", "of": "q27", "question": "The bad zone map in the March 2025 outage came from a config service. Which team runs that service?"}
+{"id": "p28", "of": "q28", "question": "How much do I get per day for meals on a trip inside the country?"}
+{"id": "p29", "of": "q29", "question": "What flight length qualifies for business class?"}
+{"id": "p30", "of": "q30", "question": "What is the daily allowance for meals when travelling abroad?"}
+{"id": "p31", "of": "q31", "question": "Did the Beacon outage in June 2025 permanently lose any customer data?"}
+{"id": "p32", "of": "q32", "question": "How many hours can the Mk4 run on one charge?"}
