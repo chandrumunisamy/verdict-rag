@@ -209,7 +209,7 @@ python -m verdict eval scifact                       # external benchmark (downl
 python -m verdict calibrate                          # tune the reranker weight for your corpus
 python -m verdict sandbox                            # verification benchmark: rules vs NLI model (~6 min)
 python -m verdict sandbox --nli browser-q8           # same, with the 8-bit model the public demo runs
-python -m pytest                                     # 144 offline tests
+python -m pytest                                     # 145 offline tests
 python -m verdict serve                              # http://127.0.0.1:8000: live sandbox + retrievers
 python -m verdict site && python -m http.server -d _site 8780   # the public demo, locally
 ```
@@ -299,7 +299,7 @@ site/                  public demo page: app.js (UI), worker.js (Pyodide + ONNX 
 data/corpus/           21-document fictional knowledge base (incl. one attack)
 eval/                  45 labelled questions (11 types) with reference answers, 32 paraphrases,
                        sandbox_cases.jsonl (right and wrong answers), RUBRIC.md, results/
-tests/                 144 offline tests (incl. checks on the labels themselves)
+tests/                 145 offline tests (incl. checks on the labels themselves)
 deploy/                parity check (browser vs Python), cold-start timer
 docs/SELF_REVIEW.md    flaws found (self-audit + external review) and their status
 docs/OWNER_TASK_AUDIT_FIX.md  the open number-audit bug, written up as a task

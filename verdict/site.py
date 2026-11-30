@@ -76,8 +76,8 @@ def build(settings: Settings, out: Path) -> dict[str, Any]:
 
     data = out / "data"
     data.mkdir(exist_ok=True)
-    cases = [{k: c.get(k) for k in ("qid", "question", "type", "answerable", "claim", "mutations", "fabricated")}
-             for c in runner.load_cases(settings)]
+    keys = ("qid", "question", "type", "answerable", "claim", "mutations", "fabricated")
+    cases = [{k: c[k] for k in keys if k in c} for c in runner.load_cases(settings)]  # same shape as the server's
     (data / "cases.json").write_text(json.dumps(cases, indent=1), encoding="utf-8")
     shutil.copy2(results / EVIDENCE, data / "evidence.json")
     for stem in ("sandbox_benchmark", "sandbox_benchmark_browser"):

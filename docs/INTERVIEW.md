@@ -123,6 +123,6 @@ Swap the NumPy matrix for an ANN index (HNSW via FAISS or pgvector) and BM25 for
 | Both vs rules | +0.060, 95% CI +0.023 to +0.107 |
 | Public demo | GitHub Pages; verification live in the browser; evidence and benchmark recorded |
 | End-to-end accuracy (Claude pipeline) | **not measured yet** |
-| Tests | 144 offline |
+| Tests | 145 offline |
 
 Run `python -m verdict eval e2e --judge`, fill in the blind grading sheet, and run `python -m verdict grade` before the interview. The human-graded table is the strongest evidence you can bring.

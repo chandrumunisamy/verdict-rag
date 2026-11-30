@@ -1,0 +1,94 @@
+{
+ "url": "https://chandrumunisamy.github.io/verdict-rag/",
+ "checked_at": "2026-11-30T04:25:14.670Z",
+ "profile": "new, empty headless Chrome profile",
+ "browser": "Chrome/158.0.8127.88",
+ "load": {
+  "timings": {
+   "python": 5.121,
+   "model": 11.313
+  },
+  "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
+  "error": null,
+  "cookies": "",
+  "pill": "Live in your browser: rules + NLI model",
+  "wall_s": 11.392
+ },
+ "runs": [
+  {
+   "run_id": "ca8e0039d3d0",
+   "shown_id": "ca8e0039d3d0",
+   "seed": 433762744,
+   "started_at": "2026-11-30T04:25:26+00:00",
+   "seconds": 22.55,
+   "n_cases": 4,
+   "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
+   "decisions_timed": true,
+   "export_matches_display": true,
+   "both": {
+    "answerable": 3,
+    "unanswerable": 1,
+    "correct_answer_shown": 2,
+    "wrong_answer_shown": 0,
+    "wrong_abstention": 1,
+    "correct_abstention": 1,
+    "proposals": 12,
+    "correct_accepted": 2,
+    "correct_rejected": 1,
+    "wrong_rejected": 9,
+    "wrong_accepted": 0,
+    "errors": 0,
+    "wrong_accepted_by_kind": {
+     "entity": "0/4",
+     "fabricated": "0/3",
+     "number": "0/1",
+     "polarity": "0/1"
+    },
+    "latency_ms": {
+     "p50": 1695.2,
+     "p95": 2518.6
+    }
+   }
+  },
+  {
+   "run_id": "ac98bbe23749",
+   "shown_id": "ac98bbe23749",
+   "seed": 745154588,
+   "started_at": "2026-11-30T04:25:49+00:00",
+   "seconds": 18.15,
+   "n_cases": 4,
+   "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
+   "decisions_timed": true,
+   "export_matches_display": true,
+   "both": {
+    "answerable": 3,
+    "unanswerable": 1,
+    "correct_answer_shown": 2,
+    "wrong_answer_shown": 0,
+    "wrong_abstention": 1,
+    "correct_abstention": 1,
+    "proposals": 12,
+    "correct_accepted": 2,
+    "correct_rejected": 1,
+    "wrong_rejected": 9,
+    "wrong_accepted": 0,
+    "errors": 0,
+    "wrong_accepted_by_kind": {
+     "entity": "0/2",
+     "fabricated": "0/3",
+     "number": "0/1",
+     "qualifier": "0/1",
+     "unit": "0/1",
+     "version": "0/1"
+    },
+    "latency_ms": {
+     "p50": 1521.8,
+     "p95": 1800.9
+    }
+   }
+  }
+ ],
+ "runs_differ": true,
+ "error": "Error: Error: timeout\n    at window.__wait (<anonymous>:2:129)\n    at async window.__verify (<anonymous>:22:3)\n    at evaluate (file:///C:/Users/Chand/RAG/deploy/check_public_demo.mjs:30:33)\n    at async file:///C:/Users/Chand/RAG/deploy/check_public_demo.mjs:106:27",
+ "pass": false
+}

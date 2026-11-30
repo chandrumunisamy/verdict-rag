@@ -17,7 +17,7 @@
 | Language / stack | Python 3.10+ (developed on 3.12, Windows), FastAPI, NumPy, fastembed (ONNX, CPU), Anthropic SDK (Claude), Pydantic. |
 | LLM | Claude via the Anthropic API, default model `claude-opus-5-5` for both drafting and verification (configurable). |
 | Version | v2, reviewed twice (`docs/SELF_REVIEW.md`): a self-audit (26 issues; 24 fixed, 2 need a real e2e run) and an external review by GPT Astra 6.2 (verdict: worth improving; 9 findings, see section 13). |
-| Tests | 144 offline tests (no API key or model download needed; includes checks on the eval labels themselves), ruff lint clean. |
+| Tests | 145 offline tests (no API key or model download needed; includes checks on the eval labels themselves), ruff lint clean. |
 | Public demo | **https://chandrumunisamy.github.io/verdict-rag/** (GitHub Pages, free, always on). Runs the verification sandbox in the visitor's browser (Pyodide + ONNX Runtime Web); evidence and benchmark tables are recorded. Source: https://github.com/chandrumunisamy/verdict-rag (MIT). |
 | **Not yet done** | **No Anthropic API key has been configured, so the Claude-powered pipeline and the end-to-end evaluation (`python -m verdict eval e2e`) have never run against the real API.** Measured so far: retrieval (offline) and the verifier on its own (the verification sandbox, section 9a); the full Claude pipeline is not measured end to end. **Known open bug** (assigned to the owner, see `docs/OWNER_TASK_AUDIT_FIX.md`): the number audit checks that a number appears in the evidence, not what it describes, and counts the verifier's own quote as evidence. |
 
@@ -270,7 +270,7 @@ deploy/              compare_parity.py, parity_diagnosis.py, browser_benchmark.h
 data/corpus/         demo corpus + verdict.settings.json (calibration result)
 eval/                questions.jsonl, paraphrases.jsonl, sandbox_cases.jsonl, results/*.md|json
                      (sandbox_benchmark{,_q8,_browser}.md, sandbox_runs*/, sandbox_evidence.json, browser_parity.md)
-tests/               144 offline tests (conftest, retrieval, ingest/grounding, hardening, trial, server, llm, eval, labels,
+tests/               145 offline tests (conftest, retrieval, ingest/grounding, hardening, trial, server, llm, eval, labels,
                      sandbox, boot, site)
 docs/                SELF_REVIEW.md (both review rounds and the status of every finding), INTERVIEW.md (honest pitch + Q&A),
                      OWNER_TASK_AUDIT_FIX.md (the open audit bug, for the owner to fix), PROJECT_OVERVIEW.md (this file)
@@ -305,7 +305,7 @@ Dockerfile           python:3.12-slim, models + index baked in, non-root user
 ```bash
 python -m venv .venv && .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest                                       # 144 offline tests
+python -m pytest                                       # 145 offline tests
 python -m verdict eval retrieval                       # offline ablation
 python -m verdict sandbox                              # verification benchmark (~6 min)
 python -m verdict serve                                # UI: live sandbox + retrievers without a key

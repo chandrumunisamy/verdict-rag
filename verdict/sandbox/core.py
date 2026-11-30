@@ -65,8 +65,8 @@ def choose_cases(cases: list[dict[str, Any]], rng: random.Random, sample: int | 
 def known_label(case: dict[str, Any], claim: str) -> dict[str, Any] | None:
     """If the claim is one of the case's prepared proposals, what it is and what should happen."""
     known = {case.get("claim"): ("correct", True)}
-    known.update({m["text"]: (m["kind"], False) for m in case.get("mutations", [])})
-    known.update({t: ("fabricated", False) for t in case.get("fabricated", [])})
+    known.update({m["text"]: (m["kind"], False) for m in case.get("mutations") or []})
+    known.update({t: ("fabricated", False) for t in case.get("fabricated") or []})
     label = known.get(claim.strip())
     return {"kind": label[0], "should_accept": label[1]} if label else None
 
