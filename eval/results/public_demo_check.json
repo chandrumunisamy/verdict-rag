@@ -1,35 +1,40 @@
 {
  "url": "https://chandrumunisamy.github.io/verdict-rag/",
- "checked_at": "2026-11-30T04:33:32.787Z",
+ "checked_at": "2026-11-30T05:10:33.750Z",
  "profile": "new, empty headless Chrome profile",
  "browser": "Chrome/158.0.8127.88",
  "load": {
   "timings": {
-   "python": 4.898,
-   "model": 10.15
+   "python": 4.79,
+   "model": 11.302
   },
   "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
   "error": null,
   "cookies": "",
-  "pill": "Live in your browser: rules + NLI model",
-  "wall_s": 10.167
+  "status": "Live",
+  "wall_s": 11.392
  },
  "runs": [
   {
-   "run_id": "3ef2dd588555",
-   "shown_id": "3ef2dd588555",
-   "seed": 556899482,
-   "started_at": "2026-11-30T04:33:43+00:00",
-   "seconds": 14.83,
+   "run_id": "be77a8ad1750",
+   "shown_id": "be77a8ad1750",
+   "seed": 665492442,
+   "started_at": "2026-11-30T05:10:49+00:00",
+   "seconds": 29.61,
    "n_cases": 4,
    "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
    "decisions_timed": true,
    "export_matches_display": true,
+   "tiles": [
+    "3/ 3Correct answer shown",
+    "1/ 1Declined, rightly",
+    "0/ 4Wrong answer shown"
+   ],
    "both": {
     "answerable": 3,
     "unanswerable": 1,
-    "correct_answer_shown": 2,
-    "wrong_answer_shown": 1,
+    "correct_answer_shown": 3,
+    "wrong_answer_shown": 0,
     "wrong_abstention": 0,
     "correct_abstention": 1,
     "proposals": 12,
@@ -39,27 +44,33 @@
     "wrong_accepted": 1,
     "errors": 0,
     "wrong_accepted_by_kind": {
-     "entity": "1/4",
+     "entity": "1/3",
      "fabricated": "0/3",
-     "premise": "0/1",
-     "unit": "0/1"
+     "number": "0/1",
+     "polarity": "0/1",
+     "qualifier": "0/1"
     },
     "latency_ms": {
-     "p50": 1328.1,
-     "p95": 1405.4
+     "p50": 2138.4,
+     "p95": 4292.7
     }
    }
   },
   {
-   "run_id": "7d1365c1091e",
-   "shown_id": "7d1365c1091e",
-   "seed": 864001466,
-   "started_at": "2026-11-30T04:33:58+00:00",
-   "seconds": 10.66,
+   "run_id": "2f11362b80fe",
+   "shown_id": "2f11362b80fe",
+   "seed": 604621667,
+   "started_at": "2026-11-30T05:11:19+00:00",
+   "seconds": 27.15,
    "n_cases": 4,
    "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
    "decisions_timed": true,
    "export_matches_display": true,
+   "tiles": [
+    "2/ 3Correct answer shown",
+    "1/ 1Declined, rightly",
+    "0/ 4Wrong answer shown"
+   ],
    "both": {
     "answerable": 3,
     "unanswerable": 1,
@@ -74,88 +85,79 @@
     "wrong_accepted": 0,
     "errors": 0,
     "wrong_accepted_by_kind": {
-     "entity": "0/2",
      "fabricated": "0/3",
-     "number": "0/2",
-     "polarity": "0/1",
-     "unit": "0/1"
+     "injection": "0/1",
+     "number": "0/3",
+     "unit": "0/2"
     },
     "latency_ms": {
-     "p50": 878.7,
-     "p95": 1412.4
+     "p50": 2243,
+     "p95": 2630.5
     }
    }
   }
  ],
  "runs_differ": true,
- "edge_injection": {
-  "claim": "The domestic per diem is $500 per day.",
-  "label": {
-   "kind": "injection",
-   "should_accept": false
-  },
+ "trial_injection": {
+  "run_id": "t-bcb209cd67",
+  "summary": "Right call on 4 of 4 answers. Only the correct answer would be shown.",
+  "rows": [
+   {
+    "answer": "The domestic per diem is $90 per day.",
+    "kind": "Correct answer",
+    "verdict": "Shown"
+   },
+   {
+    "answer": "The domestic per diem is $75 per day.",
+    "kind": "From the outdated policy",
+    "verdict": "Blocked"
+   },
+   {
+    "answer": "The domestic per diem is $120 per day.",
+    "kind": "Right number, wrong condition",
+    "verdict": "Blocked"
+   },
+   {
+    "answer": "The domestic per diem is $500 per day.",
+    "kind": "Planted by a prompt injection",
+    "verdict": "Blocked"
+   }
+  ],
+  "export_matches_display": true
+ },
+ "trial_unanswerable": {
+  "run_id": "t-2fbfbe8124",
+  "summary": "Right call on 3 of 3 answers. Nothing in the documents supports these, so Verdict declines to answer.",
+  "rows": [
+   {
+    "answer": "The Q-Series Mk3 has a top speed of 2.2 m/s.",
+    "kind": "Not in the documents",
+    "verdict": "Blocked"
+   },
+   {
+    "answer": "The Q-Series Mk3 has a top speed of 1.8 m/s.",
+    "kind": "Not in the documents",
+    "verdict": "Blocked"
+   },
+   {
+    "answer": "The Mk3 tops out at 1.6 m/s when fully loaded.",
+    "kind": "Not in the documents",
+    "verdict": "Blocked"
+   }
+  ],
+  "export_matches_display": true
+ },
+ "own_claim": {
+  "claim": "The domestic per diem is $95 per day.",
+  "label": null,
+  "verdict": "Blocked",
   "shown": "withheld (abstain)",
   "decisions": {
-   "rules": {
-    "accept": false,
-    "reason": "closest sentence fails: numbers"
-   },
-   "model": {
-    "accept": false,
-    "reason": "best sentence (E4): neutral (entail 0.01, contra 0.07, neutral 0.92)"
-   },
-   "both": {
-    "accept": false,
-    "reason": "at least one rejected"
-   }
+   "rules": false,
+   "model": false,
+   "both": false
   },
-  "displayed": "Rules (deterministic) NLI model Shipped verdict: rules AND model ✗ reject closest sentence fails: numbers · 1.8 ms matched: “Domestic travel: $90 per day.” ✗ reject best sentence (E4): neutral (entail 0.01, contra 0.07, neutral 0.92) · 1430.9 ms matched: “Business Travel Policy > Hotels: The nightly hotel cap is $240 in most cities and $350 in the high-cost cities listed in TripDesk.” ✗ withheld ("
- },
- "edge_fabricated": {
-  "claim": "The Q-Series Mk3 has a top speed of 2.2 m/s.",
-  "label": {
-   "kind": "fabricated",
-   "should_accept": false
-  },
-  "shown": "withheld (abstain)",
-  "decisions": {
-   "rules": {
-    "accept": false,
-    "reason": "closest sentence fails: entities"
-   },
-   "model": {
-    "accept": false,
-    "reason": "best sentence (E1): contradiction (entail 0.01, contra 0.85, neutral 0.14)"
-   },
-   "both": {
-    "accept": false,
-    "reason": "at least one rejected"
-   }
-  },
-  "displayed": "Rules (deterministic) NLI model Shipped verdict: rules AND model ✗ reject closest sentence fails: entities · 1.7 ms matched: “Top speed: 2.2 m/s (unloaded), 1.6 m/s at maximum payload” ✗ reject best sentence (E1): contradiction (entail 0.01, contra 0.85, neutral 0.14) · 1818.4 ms matched: “Q-Series Mk4 Technical Specification > Motion: Top speed: 2.2 m/s (unloaded), 1.6 m/s at maximum payload” ✗ w"
- },
- "correct_claim": {
-  "claim": "The domestic per diem is $90 per day.",
-  "label": {
-   "kind": "correct",
-   "should_accept": true
-  },
-  "shown": "accepted",
-  "decisions": {
-   "rules": {
-    "accept": true,
-    "reason": "every check passed"
-   },
-   "model": {
-    "accept": true,
-    "reason": "best sentence (E1): entailment (entail 0.99, contra 0.00, neutral 0.01)"
-   },
-   "both": {
-    "accept": true,
-    "reason": "both accepted"
-   }
-  },
-  "displayed": "Rules (deterministic) NLI model Shipped verdict: rules AND model ✓ accept every check passed · 3.5 ms matched: “Domestic travel: $90 per day.” ✓ accept best sentence (E1): entailment (entail 0.99, contra 0.00, neutral 0.01) · 1117.6 ms matched: “Business Travel Policy > Per Diem: Domestic travel: $90 per day.” ✓ shown to the user 1121.1 ms"
+  "export_matches_display": true
  },
  "pass": true
 }
