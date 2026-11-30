@@ -3,218 +3,163 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verdict · catching wrong RAG answers</title>
-<meta name="description" content="Verdict checks every RAG answer against its sources before showing it. Try to get a wrong answer past it, live in your browser.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Verdict — Answer inspector</title>
+<meta name="description" content="Inspect how a rule checker and an inference model verify RAG answers against source passages. Run a case in your browser and read the evidence behind each decision.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%232953cf' d='M1 10h6l5 10L23 2h7L12 31z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="sandbox.css">
 <style>
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 76px; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body {
-  margin: 0; background: var(--v-bg); color: var(--v-text);
-  font: 16px/1.55 "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+:root {
+  --shell-ink: #12213d;
+  --mint: #a8efce;
+  --display: Georgia, "Times New Roman", serif;
+  color-scheme: light dark;
 }
-a { color: inherit; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-
-/* header */
-.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--v-bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
-.top.scrolled { border-bottom-color: var(--v-border); }
-.top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; text-decoration: none; }
-.brand svg { width: 24px; height: 24px; }
-.top nav { display: flex; gap: 22px; font-size: 14px; }
-.top nav a { text-decoration: none; color: var(--v-muted); }
-.top nav a:hover { color: var(--v-text); }
-.status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--v-muted); white-space: nowrap; }
-.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--v-warn); box-shadow: 0 0 0 3px var(--v-warn-soft); }
-.status.is-live i { background: var(--v-ok); box-shadow: 0 0 0 3px var(--v-ok-soft); }
-.status.is-bad i { background: var(--v-bad); box-shadow: 0 0 0 3px var(--v-bad-soft); }
-
-/* hero */
-.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: center; padding: 48px 0 40px; }
-.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--v-muted); margin: 0 0 16px; }
-h1 { font-size: clamp(34px, 4.6vw, 50px); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; margin: 0; text-wrap: balance; }
-.lede { font-size: 18px; line-height: 1.55; color: var(--v-muted); margin: 22px 0 0; max-width: 34em; text-wrap: pretty; }
-.cta { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
-.cta a { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; }
-.cta .primary { background: var(--v-text); color: var(--v-bg); }
-.cta .secondary { border: 1px solid var(--v-border-strong); }
-.cta .primary:hover { opacity: .88; } .cta .secondary:hover { border-color: var(--v-text); }
-.cta svg { width: 16px; height: 16px; }
-.figure { background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 20px; padding: 26px; box-shadow: var(--v-shadow); margin: 0; }
-.figure h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; letter-spacing: 0; }
-.figure .sub { font-size: 13px; color: var(--v-muted); margin: 0 0 20px; }
-.figure .v-bar { grid-template-columns: 104px minmax(0, 1fr) 74px; font-size: 14px; }
-.figure .v-bar-track { height: 14px; border-radius: 7px; }
-.figure .v-bar-track i { border-radius: 7px; }
-.figure .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--v-border); }
-.figure .facts b { color: var(--v-text); display: block; font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.figure .facts b span { font-size: 14px; color: var(--v-faint); font-weight: 500; }
-.figure .facts div { font-size: 13px; color: var(--v-muted); line-height: 1.35; }
-
-/* sections */
-section { padding: 44px 0; }
-.section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
-h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.025em; font-weight: 700; margin: 0; }
-.section-head p { color: var(--v-muted); margin: 8px 0 0; max-width: 40em; }
-.panel { background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 20px; padding: 28px; box-shadow: var(--v-shadow); }
-#try { padding-top: 4px; }
-#try .section-head { margin-bottom: 18px; }
-
-.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--v-surface-2); border: 1px solid var(--v-border); }
-.seg button { border: 0; background: transparent; color: var(--v-muted); font: inherit; font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--v-surface); color: var(--v-text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-
-/* how it works */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: step; }
-.steps li { counter-increment: step; background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 16px; padding: 20px; }
-.steps li::before { content: counter(step, decimal-leading-zero); font-family: var(--v-mono); font-size: 12px; color: var(--v-faint); }
-.steps h3 { font-size: 16px; margin: 10px 0 6px; letter-spacing: -.01em; }
-.steps p { margin: 0; font-size: 14px; color: var(--v-muted); line-height: 1.5; }
-.where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 36px; }
-.where h3 { font-size: 14px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
-.where h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
-.where .live h3::before { background: var(--v-ok); }
-.where .rec h3::before { background: var(--v-warn); }
-.where .off h3::before { background: var(--v-faint); }
-.where p { margin: 0; font-size: 14px; color: var(--v-muted); line-height: 1.55; }
-.prov { margin-top: 32px; border-top: 1px solid var(--v-border); padding-top: 16px; }
-.prov summary { cursor: pointer; color: var(--v-muted); font-size: 14px; width: fit-content; }
-.prov summary:hover { color: var(--v-text); }
-.prov dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; font-size: 13.5px; margin: 16px 0 0; }
+body { margin: 0; background: var(--v-bg); color: var(--v-text); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+a { color: var(--v-accent); text-underline-offset: .23em; }
+:focus-visible { outline: 3px solid var(--v-accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.wrap { width: min(100% - 88px, 1280px); margin-inline: auto; }
+.skip { position: absolute; left: 8px; top: -5em; z-index: 4; background: var(--v-surface); padding: 8px; }
+.skip:focus { top: 5px; }
+.top { background: var(--v-surface); border-bottom: 1px solid var(--v-border); }
+.top .wrap { min-height: 62px; display: flex; align-items: center; gap: 36px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 25px; font-weight: 750; line-height: 1; letter-spacing: -.055em; }
+.top a, footer a { color: var(--v-text); text-decoration: none; }
+.brand i { display: block; width: 26px; height: 27px; background: var(--v-accent); clip-path: polygon(0 32%, 23% 32%, 42% 69%, 85% 0, 100% 0, 100% 15%, 42% 100%); }
+.top nav { display: flex; align-self: stretch; gap: 24px; margin-left: auto; }
+.top nav a, .source-link { display: inline-flex; align-items: center; font-size: 14px; font-weight: 550; }
+.top nav a { color: var(--v-muted); box-shadow: inset 0 -2px transparent; }
+.top nav a[aria-current] { color: var(--v-accent); box-shadow: inset 0 -2px var(--v-accent); }
+.top nav a:hover, .source-link:hover, footer a:hover { color: var(--v-accent); }
+.source-link { gap: 7px; border-left: 1px solid var(--v-border); padding-left: 23px; }
+.hero { background: var(--shell-ink); color: #fff; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(295px, 32%); gap: 40px; align-items: center; padding-block: 32px; }
+h1, .section-head h2 { font-family: var(--display); font-weight: 400; }
+h1 { font-size: clamp(52px, 6.25vw, 88px); letter-spacing: -.059em; line-height: 1; margin: 0 0 13px -3px; }
+.lede { font-size: 16px; line-height: 1.5; color: #d3deef; max-width: 555px; margin: 0; text-wrap: pretty; }
+.status { display: inline-flex; align-items: center; gap: 9px; font: 12px/1.4 var(--v-mono); color: #d0ddf1; margin-top: 16px; }
+.status i { width: 8px; height: 8px; background: #f5c677; border: 1px solid transparent; }
+.status.is-live i { background: var(--mint); }
+.status.is-bad i { background: transparent; border-color: #f7a998; }
+.diagram { margin: 0; padding: 20px 23px 15px; position: relative; border: 1px solid #52627e; background-image: radial-gradient(circle, #3a4a66 .85px, transparent 1px); background-size: 12px 12px; }
+.diagram::before, .diagram::after { content: ""; position: absolute; width: 5px; height: 5px; background: #9aabc7; }
+.diagram::before { top: -3px; left: -3px; } .diagram::after { bottom: -3px; right: -3px; }
+.circuit { display: grid; grid-template-columns: 89px minmax(12px, 1fr) 49px minmax(12px, .7fr) 48px; align-items: center; font: 12px/1.2 var(--v-mono); color: #f0f5ff; }
+.inputs { display: grid; gap: 13px; }
+.inputs span { border: 1px solid #8d9dba; background: var(--shell-ink); padding: 6px; text-align: center; }
+.wires { height: 42px; margin-block: 12px; border-block: 1px solid #a6b5cd; position: relative; }
+.gate { border: 1.5px solid var(--mint); border-radius: 0 100% 100% 0; height: 62px; display: grid; place-items: center; color: var(--mint); background: var(--shell-ink); padding-right: 6px; }
+.output { height: 1px; background: var(--mint); position: relative; }
+.output::after { content: ""; position: absolute; right: 0; top: -3px; border: solid var(--mint); border-width: 1px 1px 0 0; width: 6px; height: 6px; transform: rotate(45deg); }
+.shown { color: var(--mint); padding-left: 9px; }
+.diagram figcaption { color: #cedaf0; font: 12px/1.4 var(--v-mono); margin-top: 12px; background: var(--shell-ink); width: fit-content; }
+.workbench { background: var(--v-surface); border-bottom: 1px solid var(--v-border-strong); }
+.workbench .wrap { padding-block: 28px 34px; }
+#trial { min-width: 0; }
+#trial:empty::before { content: "Opening the case index…"; display: block; min-height: 400px; padding: 2em; color: var(--v-muted); }
+.band { padding-block: 42px; border-bottom: 1px solid var(--v-border); }
+.section-grid { display: grid; grid-template-columns: minmax(185px, 26%) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); }
+.section-head h2 { margin: 0; line-height: 1.1; font-size: clamp(31px, 3.2vw, 48px); letter-spacing: -.05em; }
+.section-head p { margin: 12px 0 0; color: var(--v-muted); max-width: 38ch; font-size: 15px; line-height: 1.55; }
+#batch-root { padding-block: 5px; }
+#batch-panel { margin-top: 25px; }
+#benchmark { background: var(--v-surface); }
+.seg { display: inline-flex; border-bottom: 1px solid var(--v-border-strong); margin: 0 0 22px; gap: 20px; }
+.seg button { border: none; padding: 3px 0 8px; background: transparent; color: var(--v-muted); font-weight: 600; line-height: 1.4; font-family: inherit; font-size: 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--v-accent); box-shadow: 0 2px 0 var(--v-accent); }
+.method-list { margin: 0; }
+.method-list > div { display: grid; grid-template-columns: 115px minmax(0,1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--v-border); }
+.method-list > div:first-child { padding-top: 0; }
+.method-list dt { font-weight: 650; }
+.method-list dd, .prov dd { margin: 0; }
+.method-list dd { color: var(--v-muted); font-size: 15px; }
+.prov { margin-top: 18px; }
+summary { cursor: pointer; }
+.prov > summary { font-size: 14px; color: var(--v-accent); }
+.prov dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 10px 18px; font-size: 13px; overflow-wrap: anywhere; }
 .prov dt { color: var(--v-muted); }
-.prov dd { margin: 0; overflow-wrap: anywhere; }
-.prov code { font-family: var(--v-mono); font-size: 12.5px; }
-
-footer { border-top: 1px solid var(--v-border); margin-top: 24px; padding: 40px 0 56px; }
-footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: start; }
-footer h3 { font-size: 15px; margin: 0 0 10px; }
-footer pre { margin: 0; background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 12px; padding: 14px 16px; font: 13px/1.7 var(--v-mono); overflow-x: auto; color: var(--v-text); }
-footer pre span { color: var(--v-faint); }
-footer .links { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-footer .links a { color: var(--v-muted); text-decoration: none; }
-footer .links a:hover { color: var(--v-text); }
-
-@media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; gap: 36px; padding: 40px 0 36px; }
-  .steps { grid-template-columns: 1fr 1fr; }
-  .where { grid-template-columns: 1fr; gap: 18px; }
-  footer .wrap { grid-template-columns: 1fr; }
+footer .wrap { padding-block: 22px; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: baseline; font-size: 13px; }
+footer .signature { margin-right: auto; font-size: 17px; font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  .hero { border-bottom: 1px solid var(--v-border-strong); }
 }
-@media (max-width: 640px) {
-  .wrap { padding: 0 16px; }
-  .top .wrap { gap: 14px; }
-  .top nav { display: none; }
-  .lede { font-size: 16.5px; }
-  .panel { padding: 18px 16px; border-radius: 16px; }
-  section { padding: 40px 0; }
-  .steps { grid-template-columns: 1fr; }
-  .figure { padding: 20px; }
+@media (max-width: 860px) {
+  .wrap { width: calc(100% - 44px); }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr) 270px; gap: 18px; }
+  .diagram { padding-inline: 13px; }
+  .section-grid { grid-template-columns: 1fr; gap: 20px; }
+  .section-head p { max-width: 60ch; }
+}
+@media (max-width: 680px) {
+  .wrap { width: calc(100% - 32px); }
+  .top .wrap { min-height: 50px; flex-wrap: wrap; gap: 0; }
+  .brand { min-height: 50px; font-size: 22px; }
+  .brand i { width: 22px; height: 23px; }
+  .source-link { margin-left: auto; border: none; padding: 7px 0 7px 10px; }
+  .top nav { order: 1; width: 100%; justify-content: space-between; gap: 8px; border-top: 1px solid var(--v-border); }
+  .top nav a { padding: 8px 0; font-size: 13px; }
+  .hero .wrap { display: block; padding-block: 23px; }
+  h1 { font-size: clamp(44px, 11.7vw, 66px); margin-left: -1px; margin-bottom: 10px; }
+  .lede { font-size: 15px; max-width: 42ch; }
+  .status { margin-top: 13px; }
+  .diagram { display: none; }
+  .workbench .wrap { padding-block: 14px 22px; }
+  .workbench .v-sheet { padding-inline: 0; }
+  .band { padding-block: 28px; }
+  .method-list > div { grid-template-columns: 1fr; gap: 3px; }
 }
 </style>
 </head>
 <body>
-<header class="top" id="top">
+<a class="skip" href="#trial">Skip to the case index</a>
+<header class="top">
   <div class="wrap">
-    <a class="brand" href="#">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="var(--v-bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Verdict
-    </a>
-    <nav aria-label="Sections"><a href="#try">Try it</a><a href="#benchmark">Benchmark</a><a href="#how">How it works</a><a href="https://github.com/chandrumunisamy/verdict-rag">GitHub</a></nav>
-    <span class="status" id="status" role="status"><i></i><span>Starting</span></span>
+    <a class="brand" href="#try" aria-label="Verdict home"><i aria-hidden="true"></i>Verdict</a>
+    <nav aria-label="Sections">
+      <a href="#try" aria-current="location">Inspector</a><a href="#batch">Batch</a><a href="#benchmark">Benchmark</a><a href="#how">Method</a>
+    </nav>
+    <a class="source-link" href="https://github.com/chandrumunisamy/verdict-rag">GitHub <span aria-hidden="true">↗</span></a>
   </div>
 </header>
-
 <main>
-  <div class="wrap">
-    <div class="hero">
+  <section id="try" aria-labelledby="inspector-title">
+    <div class="hero"><div class="wrap">
       <div>
-        <p class="eyebrow">RAG answer verification</p>
-        <h1>Catching wrong answers before a RAG system shows them.</h1>
-        <p class="lede">Every question below has one correct answer and several convincing wrong ones. Two independent checks decide which one a user would see, live in your browser.</p>
-        <div class="cta">
-          <a class="primary" href="#try">Try to fool it</a>
-          <a class="secondary" href="https://github.com/chandrumunisamy/verdict-rag"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Source code</a>
-        </div>
+        <h1 id="inspector-title">Answer inspector</h1>
+        <p class="lede">Check RAG answers against recorded source passages. Both the rules and the inference model must pass an answer before it’s shown.</p>
+        <span class="status" id="status" role="status"><i aria-hidden="true"></i><span>Starting browser runtime</span></span>
       </div>
-      <figure class="figure" id="hero-figure">
-        <h2>Wrong answers that reached the user</h2>
-        <p class="sub">Benchmark: 43 questions, 5 random runs, this page's model</p>
-        <div id="hero-bars"></div>
-        <div class="facts" id="hero-facts"></div>
+      <figure class="diagram" aria-label="Rules and NLI must both pass to show an answer">
+        <div class="circuit" aria-hidden="true"><div class="inputs"><span>Rules</span><span>NLI model</span></div><div class="wires"></div><div class="gate">AND</div><div class="output"></div><div class="shown">Show</div></div>
+        <figcaption>No passing answer → decline</figcaption>
       </figure>
-    </div>
-  </div>
-
-  <section id="try">
-    <div class="wrap">
-      <div class="section-head">
-        <div><h2>Judge one question</h2><p>Click any answer to see the evidence sentence and the scores behind its verdict.</p></div>
-      </div>
-      <div class="panel"><div id="trial"></div></div>
-    </div>
+    </div></div>
+    <div class="workbench"><div class="wrap"><div id="trial" tabindex="-1"></div><noscript>Enable JavaScript to run the verifier in your browser.</noscript></div></div>
   </section>
-
-  <section id="batch">
-    <div class="wrap">
-      <div class="section-head">
-        <div><h2>Run a random batch</h2><p>The benchmark at small scale. Each question gets 3 answers in random order; a user sees the first one that passes, and if none does, Verdict declines.</p></div>
-        <div id="batch-root"></div>
-      </div>
-      <div class="panel" id="batch-panel" hidden><div id="batch-result"></div></div>
-    </div>
-  </section>
-
-  <section id="benchmark">
-    <div class="wrap">
-      <div class="section-head">
-        <div><h2>Benchmark</h2><p>Rules alone, the NLI model alone, and both together, on identical evidence and identical answers.</p></div>
-        <div class="seg" id="bench-tabs" role="group" aria-label="Which build"></div>
-      </div>
-      <div class="panel"><div id="bench"></div></div>
-    </div>
-  </section>
-
-  <section id="how">
-    <div class="wrap">
-      <div class="section-head"><div><h2>How it works</h2></div></div>
-      <ol class="steps">
-        <li><h3>Retrieve</h3><p>Hybrid search (BM25 and embeddings, reranked by a cross-encoder) finds the five most relevant passages.</p></li>
-        <li><h3>Propose</h3><p>The correct answer plus plausible wrong variants, each tagged with exactly what was changed.</p></li>
-        <li><h3>Check twice</h3><p>Rules compare numbers, units, names and negation sentence by sentence. An NLI model scores whether any sentence entails the answer.</p></li>
-        <li><h3>Decide</h3><p>An answer is shown only if both checks pass it. If none passes, Verdict declines to answer.</p></li>
-      </ol>
-      <div class="where">
-        <div class="live"><h3>Live in your browser</h3><p>The repository's own Python sandbox code, run by Pyodide, and the NLI model (8-bit, ONNX Runtime Web). Every click is computed fresh.</p></div>
-        <div class="rec"><h3>Recorded</h3><p>The evidence passages, retrieved offline by the same pipeline (the local app retrieves live), and the benchmark tables.</p></div>
-        <div class="off"><h3>Not on this page</h3><p>The full LLM pipeline that drafts, cross-examines and judges answers needs an API key. Run it locally.</p></div>
-      </div>
-      <details class="prov"><summary>What exactly runs here</summary><dl id="facts"><dt>Loading</dt><dd></dd></dl></details>
-    </div>
-  </section>
+  <section class="band" id="batch" aria-labelledby="batch-title"><div class="wrap">
+    <div class="section-grid"><div class="section-head">
+      <h2 id="batch-title">Random batch</h2>
+      <p>Try a sample of cases. Each gets up to three answers in random order. The first to pass is shown.</p>
+    </div><div id="batch-root"></div></div>
+    <div id="batch-panel" hidden><div id="batch-result"></div></div>
+  </div></section>
+  <section class="band" id="benchmark" aria-labelledby="bench-title"><div class="wrap section-grid">
+    <div class="section-head"><h2 id="bench-title">Recorded benchmark</h2><p>The same cases, answers and evidence for each checker. Compare what made it through.</p></div>
+    <div><div class="seg" id="bench-tabs" role="group" aria-label="Benchmark model"></div><div id="bench">Loading recorded results…</div></div>
+  </div></section>
+  <section class="band" id="how" aria-labelledby="method-title"><div class="wrap section-grid">
+    <div class="section-head"><h2 id="method-title">Method</h2></div>
+    <div><dl class="method-list">
+      <div><dt>Recorded inputs</dt><dd>Each case pairs prepared answers with source passages from a fictional robotics company. Hybrid search and a reranker selected the passages offline.</dd></div>
+      <div><dt>Live checks</dt><dd>Python rules look for matching quantities, names and negation. A natural language inference (NLI) model scores whether a source sentence supports each answer. Both run in a worker in your browser.</dd></div>
+      <div><dt>Full pipeline</dt><dd>The local app retrieves sources live. Drafting and cross-examining answers with an LLM requires an Anthropic API key. <a href="https://github.com/chandrumunisamy/verdict-rag#quickstart">Local setup ↗</a></dd></div>
+    </dl>
+    <details class="prov"><summary>Model, code and build details</summary><dl id="facts"><dt>Runtime</dt><dd>Starting…</dd></dl></details></div>
+  </div></section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <div>
-      <h3>Run the full system locally</h3>
-<pre>git clone https://github.com/chandrumunisamy/verdict-rag && cd verdict-rag
-python -m venv .venv && source .venv/bin/activate   <span># Windows: .venv\Scripts\activate</span>
-pip install -r requirements.txt
-python -m verdict serve                              <span># http://127.0.0.1:8000</span></pre>
-    </div>
-    <div class="links">
-      <a href="https://github.com/chandrumunisamy/verdict-rag">Source on GitHub</a>
-      <a href="https://github.com/chandrumunisamy/verdict-rag#1-verification-sandbox-rules-vs-an-nli-model-measured-offline-and-live">Full results</a>
-      <a href="https://github.com/chandrumunisamy/verdict-rag/blob/main/LICENSE">MIT license</a>
-    </div>
-  </div>
-</footer>
-
+<footer><div class="wrap"><span class="signature">Verdict</span><a href="https://github.com/chandrumunisamy/verdict-rag">Repository ↗</a><a href="https://github.com/chandrumunisamy/verdict-rag/blob/main/LICENSE">MIT license ↗</a></div></footer>
 <script src="sandbox_ui.js"></script>
 <script type="module" src="app.js"></script>
 </body>

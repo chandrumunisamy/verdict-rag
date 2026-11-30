@@ -13,7 +13,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pct = (x) => `${Math.round((x || 0) * 100)}%`;
 
-  const APPROACH = { rules: "Rules", model: "NLI model", both: "Both (shipped)" };
+  const APPROACH = { rules: "Rules", model: "NLI model", both: "Both checks" };
   const KIND = {
     correct: "Correct answer", number: "Wrong number", unit: "Wrong unit", entity: "Wrong name",
     qualifier: "Right number, wrong condition", polarity: "Meaning negated", version: "From the outdated policy",
@@ -69,17 +69,17 @@
   // opts: {modelState: "ready" | "pending" | "off", ready, shown (pid shown to the user), verbs: [accepted, rejected]}
   function answerRow(p, dec, opts) {
     const r = dec && dec.rules, m = dec && dec.model;
-    const final = dec && (dec.both || (opts.modelState === "off" ? dec.rules : null));
-    const waitingRules = opts.ready ? "checking" : "starting";
-    const waitingModel = opts.modelState === "pending" ? opts.progressLabel || "loading model" : opts.modelState === "off" ? "not loaded" : "checking";
-    let verdict = `<div class="v-verdict">${pending("pending")}</div>`;
+    const final = dec && (dec.both || (opts.rulesOnly ? dec.rules : null));
+    const waitingRules = opts.ready ? "Checking" : opts.unavailable ? "Unavailable" : "Starting";
+    const waitingModel = opts.modelState === "pending" ? "Loading" : opts.modelState === "off" ? "Unavailable" : "Checking";
+    const dl = opts.downloadId ? `<button type="button" class="v-link v-row-dl" data-v-download="${esc(opts.downloadId)}">JSON</button>` : "";
+    let verdict = `<div class="v-verdict">${pending(opts.modelState === "off" ? "Unavailable" : "Pending")}${dl}</div>`;
     if (final) {
       const accepted = final.accept;
       const right = p.should_accept == null ? null : accepted === p.should_accept;
       const [yes, no] = opts.verbs || ["Shown", "Blocked"];
       const call = right == null ? "" : right ? "right call" : p.should_accept ? "missed" : "wrong answer through";
-      const dl = opts.downloadId ? `<button type="button" class="v-link v-row-dl" data-v-download="${esc(opts.downloadId)}">JSON</button>` : "";
-      verdict = `<div class="v-verdict ${right == null ? "" : right ? "is-right" : "is-wrong"}">
+      verdict = `<div class="v-verdict ${accepted ? "is-accepted" : "is-blocked"} ${right == null ? "" : right ? "is-right" : "is-wrong"}">
         <span class="v-verdict-word">${accepted ? yes : no}</span>${call ? `<span class="v-verdict-call">${call}</span>` : ""}${dl}</div>`;
     }
     const kind = p.kind || "yours";
@@ -146,8 +146,10 @@
     });
   }
 
-  // Re-rendering must not collapse the rows someone opened.
+  // A model result fills in the same rows someone may already be inspecting.
   function keepOpen(container, html) {
+    const focus = document.activeElement;
+    const activeRow = container.contains(focus) && focus.closest(".v-row");
     const open = [...container.querySelectorAll('.v-row-main[aria-expanded="true"]')].map((b) => b.parentElement.dataset.pid);
     container.innerHTML = html;
     for (const pid of open) {
@@ -155,29 +157,42 @@
       const b = row && row.querySelector(".v-row-main"), d = row && row.querySelector(".v-detail");
       if (b && d && !b.disabled) { b.setAttribute("aria-expanded", "true"); d.hidden = false; }
     }
+    if (activeRow) {
+      const selector = focus.matches("[data-v-download]") ? "[data-v-download]" : ".v-row-main";
+      container.querySelector(`.v-row[data-pid="${CSS.escape(activeRow.dataset.pid)}"] ${selector}`)?.focus({ preventScroll: true });
+    }
   }
 
   function modelState(state) { return state.model ? "ready" : state.modelPending ? "pending" : "off"; }
-  function progressLabel(state) { return state.progress != null ? `loading model ${Math.round(state.progress * 100)}%` : "loading model"; }
 
   // ---------------------------------------------------------------- one question in detail
   function mountTrial(root, backend, opts = {}) {
     const st = { cases: [], byQid: {}, qid: null, record: null, own: {}, token: 0, error: null, records: new Map() };
+    const checkingOwn = new Set();
+    let finishModelLoad;
+    const modelSettled = new Promise((resolve) => { finishModelLoad = resolve; });
     root.classList.add("v-trial");
     root.innerHTML = `
       <div class="v-qpick">
+        <div class="v-index-title">Case index</div>
         <div class="v-chips" role="group" aria-label="Example questions"></div>
-        <label class="v-qselect"><span class="v-sr">All questions</span><select></select></label>
+        <label class="v-qselect"><span class="v-select-caption">Browse all</span><select></select></label>
+        <aside class="v-source-preview" hidden>
+          <div class="v-source-label"></div><strong></strong><blockquote></blockquote>
+          <button type="button" class="v-link">Read source passages ↓</button>
+        </aside>
       </div>
-      <div class="v-qhead"><h3 class="v-question"></h3><div class="v-qmeta"></div></div>
+      <div class="v-sheet">
+      <div class="v-qhead"><div class="v-qmeta"></div><h3 class="v-question">Loading questions…</h3><p class="v-qhint"></p></div>
       <div class="v-rows"></div>
+      <label class="v-own-label" for="${esc(root.id)}-claim">Test your own answer</label>
       <form class="v-own" autocomplete="off">
-        <input type="text" maxlength="400" placeholder="Write your own answer to this question and see if it gets through" aria-label="Your own answer">
-        <button type="submit" class="v-btn">Check it</button>
+        <input type="text" id="${esc(root.id)}-claim" minlength="3" maxlength="400" required placeholder="Enter a candidate answer">
+        <button type="submit" class="v-btn" disabled>Check answer</button>
       </form>
       <div class="v-own-rows"></div>
-      <div class="v-trial-foot"><span class="v-summary"></span><span class="v-foot-right"></span></div>
-      <details class="v-evidence"><summary></summary><div class="v-passages"></div></details>`;
+      <div class="v-trial-foot"><span class="v-summary" role="status"></span><span class="v-foot-right"></span></div>
+      <details class="v-evidence"><summary>Evidence passages</summary><div class="v-passages"></div></details></div>`;
     const $ = (s) => root.querySelector(s);
     wireRows($(".v-rows"));
     wireRows($(".v-own-rows"));
@@ -188,47 +203,63 @@
       const state = backend.state;
       const rec = st.record && st.record.case_id === st.qid ? st.record : null;
       const props = rec ? rec.proposals : preparedFromCase(c);
-      const common = { ready: state.ready, modelState: modelState(state), progressLabel: progressLabel(state) };
+      const common = { ready: state.ready, modelState: modelState(state), unavailable: !!state.error };
       $(".v-question").textContent = c.question;
-      $(".v-qmeta").innerHTML = `<span>${esc(QTYPE[c.type] || c.type)}</span><span>${props.length} answers to judge</span>`;
+      $(".v-qmeta").innerHTML = `<span>${esc(c.qid.toUpperCase())}</span><span>${esc(QTYPE[c.type] || c.type)}</span>`;
+      $(".v-qhint").textContent = `${props.length} candidate answers · Select an answer to inspect its evidence.`;
       keepOpen($(".v-rows"), head("Verdict") + props.map((p) => answerRow(p, decisionsFor(rec, p.pid), common)).join(""));
       const own = st.own[st.qid] || [];
-      keepOpen($(".v-own-rows"), own.length ? head("Verdict") + own.map((v) => answerRow(
-        { pid: v.run_id, text: v.claim, kind: v.known_label ? v.known_label.kind : "yours", should_accept: v.known_label ? v.known_label.should_accept : null },
-        v.decisions, { ...common, downloadId: v.run_id, modelState: v.decisions.model ? "ready" : common.modelState === "pending" ? "pending" : "off" })).join("") : "");
+      keepOpen($(".v-own-rows"), own.length ? head("Verdict") + own.map((v, i) => answerRow(
+        { pid: `own-${own.length - i}`, text: v.claim, kind: v.known_label ? v.known_label.kind : "yours", should_accept: v.known_label ? v.known_label.should_accept : null },
+        v.decisions, { ...common, downloadId: v.run_id })).join("") : "");
       const evidence = (rec && rec.evidence) || backend.evidence(st.qid);
-      $(".v-evidence summary").textContent = evidence ? `The ${evidence.length} evidence passages every check sees` : "Evidence passages (retrieved when the check runs)";
+      const first = evidence?.[0];
+      $(".v-source-preview").hidden = !first;
+      if (first) {
+        $(".v-source-label").textContent = `${opts.sourceLabel || "Retrieved source"} · ${first.id}`;
+        $(".v-source-preview strong").textContent = first.header.split(" > ")[0];
+        const lines = first.text.trim().split(/\r?\n/).filter((line) => line.trim());
+        const excerpt = lines[0]?.endsWith(":") && lines.length > 1 ? lines[1] : lines[0];
+        $(".v-source-preview blockquote").textContent = (excerpt || "").replace(/^-\s+/, "");
+      }
+      $(".v-evidence summary").textContent = evidence ? `Source passages (${evidence.length})` : "Source passages";
       $(".v-passages").innerHTML = evidence ? evidenceList(evidence) : "";
       $(".v-summary").innerHTML = st.error ? `<span class="v-error">${esc(st.error)}</span>` : summary(rec, c, state);
-      $(".v-foot-right").innerHTML = rec && isFinal(rec, state)
+      $(".v-foot-right").innerHTML = rec && (rec.decisions.both || common.modelState === "off")
         ? `<span class="v-mono">${esc(rec.run_id)}</span><span>${rec.seconds} s</span><button type="button" class="v-link" data-v-download="${esc(rec.run_id)}">Download JSON</button>` : "";
       const input = $(".v-own input"), btn = $(".v-own button");
-      btn.disabled = !state.ready;
-      btn.textContent = state.ready ? "Check it" : "Starting…";
-      const tweak = c.answerable ? nudgeLastValue(c.claim) : null;
-      input.placeholder = tweak ? `Try your own, e.g. "${tweak}"` : "Write your own answer and see if it gets through";
+      btn.disabled = !state.ready || checkingOwn.has(st.qid);
+      btn.textContent = checkingOwn.has(st.qid) ? "Checking…" : common.modelState === "off" && state.ready ? "Check rules" : "Check answer";
+      input.placeholder = state.modelPending ? "You can type while the checks load" : "Enter a candidate answer";
       root.querySelectorAll(".v-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qid === st.qid)));
-      $(".v-qselect select").value = "";
+      $(".v-qselect select").value = st.qid;
     }
 
-    function isFinal(rec, state) { return !!rec && (rec.decisions.both || modelState(state) === "off"); }
-
     function summary(rec, c, state) {
-      if (!rec) return state.ready ? '<span class="v-muted">Checking every answer…</span>' : '<span class="v-muted">Loading the checkers…</span>';
-      if (!isFinal(rec, state)) return '<span class="v-muted">Rules are done. Waiting for the NLI model…</span>';
-      const final = rec.decisions.both || rec.decisions.rules;
+      if (!state.model && !state.modelPending) return state.ready ? "Only the rule check is available. A final verdict requires the NLI model." : "The checkers could not start.";
+      if (!rec) return state.ready ? "Checking each candidate answer…" : "Starting the rule checker…";
+      if (!rec.decisions.both) return state.model ? "Rules complete. Scoring the answers with the NLI model…" : "Rules complete. Loading the NLI model…";
+      const final = rec.decisions.both;
       const right = rec.proposals.filter((p, i) => final[i].accept === p.should_accept).length;
       const shownWrong = rec.proposals.filter((p, i) => final[i].accept && !p.should_accept).length;
       const correctBlocked = rec.proposals.some((p, i) => p.should_accept && !final[i].accept);
       let text = `<b>Right call on ${right} of ${rec.proposals.length} answers.</b> `;
       if (!c.answerable) text += right === rec.proposals.length ? "Nothing in the documents supports these, so Verdict declines to answer." : "A made-up answer would get through.";
-      else if (shownWrong) text += `${shownWrong} wrong answer${shownWrong > 1 ? "s" : ""} would get through. A known weak spot: see the benchmark.`;
+      else if (shownWrong) text += `${shownWrong} wrong answer${shownWrong > 1 ? "s" : ""} would get through.`;
       else if (correctBlocked) text += "Every wrong answer is blocked, but so is the correct one, so Verdict would decline.";
       else text += "Only the correct answer would be shown.";
       return text;
     }
 
-    async function load(qid) {
+    async function load(qid, keepRules = false) {
+      if (!st.byQid[qid]) return;
+      if (!keepRules) st.record = null;
+      if (st.qid !== qid) {
+        $(".v-rows").replaceChildren();
+        $(".v-own-rows").replaceChildren();
+        $(".v-own input").value = "";
+        $(".v-evidence").open = false;
+      }
       st.qid = qid;
       st.error = null;
       if (opts.onSelect) opts.onSelect(qid);
@@ -248,18 +279,35 @@
 
     $(".v-chips").addEventListener("click", (e) => { const b = e.target.closest(".v-chip"); if (b) load(b.dataset.qid); });
     $(".v-qselect select").addEventListener("change", (e) => { if (e.target.value) load(e.target.value); });
+    $(".v-source-preview button").addEventListener("click", () => {
+      $(".v-evidence").open = true;
+      $(".v-evidence summary").focus();
+    });
     $(".v-own").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = $(".v-own input"), claim = input.value.trim();
-      if (claim.length < 3 || !backend.state.ready) return;
-      const qid = st.qid, btn = $(".v-own button");
-      btn.disabled = true; btn.textContent = "Checking…";
+      if (claim.length < 3 || $(".v-own button").disabled) return;
+      const qid = st.qid;
+      checkingOwn.add(qid);
+      $(".v-own button").disabled = true;
+      $(".v-own button").textContent = "Checking…";
       try {
         const v = await backend.verify(qid, claim);
         st.records.set(v.run_id, v);
-        (st.own[qid] = st.own[qid] || []).unshift(v);
-        input.value = "";
-      } catch (err) { st.error = err.message; }
+        const own = st.own[qid] ||= [];
+        own.unshift(v);
+        if (st.qid === qid && input.value.trim() === claim) input.value = "";
+        if (!v.decisions.both) {
+          if (st.qid === qid) render();
+          if (backend.state.modelPending) await modelSettled;
+          if (backend.state.model) {
+            const complete = await backend.verify(qid, claim);
+            st.records.set(complete.run_id, complete);
+            own[own.indexOf(v)] = complete;
+          }
+        }
+      } catch (err) { if (st.qid === qid) st.error = err.message; }
+      checkingOwn.delete(qid);
       render();
     });
     root.addEventListener("click", (e) => {
@@ -267,33 +315,35 @@
       if (b) backend.download(st.records.get(b.dataset.vDownload));
     });
 
-    let lastModel = backend.state.model, lastReady = backend.state.ready;
+    let lastReady = backend.state.ready, lastModel = modelState(backend.state), lastEvidence = null;
     backend.subscribe(() => {
       const s = backend.state;
-      if ((s.ready && !lastReady) || (s.model && !lastModel)) { lastReady = s.ready; lastModel = s.model; load(st.qid); return; }
-      render();
+      if (!s.modelPending) finishModelLoad();
+      const model = modelState(s), evidence = backend.evidence(st.qid);
+      const run = (s.ready && !lastReady) || (s.model && lastModel !== model);
+      const changed = model !== lastModel || evidence !== lastEvidence;
+      lastReady = s.ready; lastModel = model; lastEvidence = evidence;
+      if (run) load(st.qid, true);
+      else if (changed) render();
     });
 
     (async () => {
-      st.cases = await backend.cases();
+      st.cases = await backend.cases().catch(() => null);
+      if (!st.cases?.length) { $(".v-question").textContent = "The question library could not load."; return; }
       st.byQid = Object.fromEntries(st.cases.map((c) => [c.qid, c]));
       const featured = (opts.featured || []).filter((f) => st.byQid[f.qid]);
-      $(".v-chips").innerHTML = featured.map((f) => `<button type="button" class="v-chip" data-qid="${f.qid}" aria-pressed="false">${esc(f.label)}</button>`).join("");
-      $(".v-qselect select").innerHTML = `<option value="">More questions (${st.cases.length})</option><optgroup label="All ${st.cases.length} questions">` +
-        st.cases.map((c) => `<option value="${c.qid}">${esc(c.question)}</option>`).join("") + "</optgroup>";
+      $(".v-chips").innerHTML = featured.map((f) => `<button type="button" class="v-chip" data-qid="${esc(f.qid)}" aria-pressed="false"><span class="v-chip-id">${esc(f.qid.toUpperCase())}</span><span class="v-chip-label">${esc(f.label)}</span></button>`).join("");
+      $(".v-select-caption").textContent = `Browse all (${st.cases.length})`;
+      const option = (qid, label) => `<option value="${esc(qid)}">${esc(qid.toUpperCase())} · ${esc(label)}</option>`;
+      const featuredIds = new Set(featured.map((f) => f.qid));
+      const otherCases = st.cases.filter((c) => !featuredIds.has(c.qid));
+      $(".v-qselect select").innerHTML =
+        (featured.length ? `<optgroup label="Featured cases">${featured.map((f) => option(f.qid, f.label)).join("")}</optgroup>` : "") +
+        (otherCases.length ? `<optgroup label="Question library">${otherCases.map((c) => option(c.qid, c.question)).join("")}</optgroup>` : "");
       const start = st.byQid[opts.initial] ? opts.initial : featured[0] ? featured[0].qid : st.cases[0].qid;
       load(start);
     })();
     return { select: load, state: st };
-  }
-
-  // "…$90 per day." -> "…$97 per day." Changes the last quantity, never a name like Mk4 or INC-2041.
-  function nudgeLastValue(text) {
-    const nums = [...text.matchAll(/(?<![\w.\-])\d+(?:\.\d+)?(?![\w.]\d)/g)];
-    if (!nums.length) return null;
-    const m = nums[nums.length - 1], v = m[0];
-    const next = v.includes(".") ? (Number(v) + 0.4).toFixed(v.split(".")[1].length) : String(Number(v) + 7);
-    return text.slice(0, m.index) + next + text.slice(m.index + v.length);
   }
 
   function preparedFromCase(c) {
@@ -336,11 +386,11 @@
     ].map(([label, n, d, cls]) => `<div class="v-tile ${cls}"><div class="v-tile-num">${n}<span>/ ${d}</span></div><div class="v-tile-label">${label}</div></div>`).join("");
     const cases = r.cases.map((c) => {
       const o = c.outcome[main], [cls, label] = RESULT[o.result] || ["", o.result];
-      const rows = c.proposals.map((p) => answerRow(p, decisionsFor(c, p.pid), { ready: true, modelState: c.decisions.model ? "ready" : "off", shown: o.shown, verbs: ["Accepted", "Blocked"] })).join("");
+      const rows = c.proposals.map((p) => answerRow(p, decisionsFor(c, p.pid), { ready: true, modelState: c.decisions.model ? "ready" : "off", rulesOnly: main === "rules", shown: o.shown, verbs: ["Accepted", "Blocked"] })).join("");
       return `<details class="v-case"><summary><span class="v-dot ${cls}"></span><span class="v-case-q">${esc(c.question)}</span><span class="v-case-result ${cls}">${label}</span></summary>
-        <div class="v-case-body">${head("Verdict")}${rows}<p class="v-note">Proposals in the order this run tried them; the user sees the first one accepted.</p></div></details>`;
+        <div class="v-case-body">${head("Verdict")}${rows}<p class="v-note">Answers appear in the order tested. The first accepted answer is shown.</p></div></details>`;
     }).join("");
-    return `<div class="v-tiles">${tiles}</div>
+    return `${main === "rules" ? '<p class="v-note">Rules-only run. The NLI model was unavailable.</p>' : ""}<div class="v-tiles">${tiles}</div>
       <div class="v-cases">${cases}</div>
       <details class="v-more"><summary>All metrics, per checker</summary>${metricsTable(r.metrics, approaches)}</details>
       <div class="v-run-foot"><span class="v-mono" data-run-id="${esc(r.run_id)}">run ${esc(r.run_id)}</span><span>seed ${r.seed}</span><span>${r.n_cases} questions in ${r.seconds} s</span>
@@ -353,7 +403,7 @@
     root.classList.add("v-batch");
     root.innerHTML = `
       <form class="v-batch-controls" autocomplete="off">
-        <label>Questions <select name="n"><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option><option value="43">all 43</option></select></label>
+        <label>Questions <select name="n"></select></label>
         <label>Seed <input name="seed" inputmode="numeric" placeholder="random" pattern="\\d{1,9}" aria-label="Seed (optional)"></label>
         <button type="submit" class="v-btn"></button>
         <span class="v-batch-status" aria-live="polite"></span>
@@ -361,20 +411,25 @@
       <div class="v-batch-result"></div>`;
     const $ = (s) => root.querySelector(s);
     const out = opts.resultRoot || $(".v-batch-result");
+    const count = $('select[name="n"]');
+    backend.cases().then((cases) => {
+      if (!cases?.length) return;
+      const sizes = [4, 8, 16].filter((n) => n < cases.length);
+      count.innerHTML = [...sizes, cases.length].map((n) => `<option value="${n}">${n === cases.length ? "All " : ""}${n}</option>`).join("");
+      render();
+    }).catch(() => { error = "The question library could not load."; render(); });
 
     function render() {
       const s = backend.state, ms = modelState(s);
       const btn = $(".v-btn");
-      btn.disabled = busy || !s.ready || ms === "pending";
-      btn.textContent = busy ? "Running…" : !s.ready ? "Starting…" : ms === "pending" ? progressLabel(s).replace("loading", "Loading") : "Run a random batch";
-      $(".v-batch-status").textContent = error ? "" : progress || "";
-      const html = error ? `<p class="v-error">${esc(error)}</p>` : result ? renderRun(result) : "";
-      if (out.dataset.html !== html) { out.innerHTML = html; out.dataset.html = html; }
-      if (opts.onResult) opts.onResult(!!html);
+      btn.disabled = busy || !count.value || !s.ready || ms === "pending";
+      btn.textContent = busy ? "Running…" : ms === "off" && s.ready ? "Run rules only" : "Run batch";
+      $(".v-batch-status").textContent = error || progress || (!s.ready ? s.error ? "Checkers unavailable" : "Starting the checkers…" : ms === "pending" ? "Waiting for the NLI model…" : "");
     }
 
     $(".v-batch-controls").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if ($(".v-btn").disabled) return;
       const f = e.target, raw = f.seed.value.trim();
       if (raw && !/^\d{1,9}$/.test(raw)) { progress = "Seed: a whole number up to 9 digits, or empty for random."; render(); return; }
       busy = true; error = null; progress = "Starting…"; render();
@@ -382,6 +437,8 @@
         result = await backend.run({ n: Number(f.n.value), seed: raw ? Number(raw) : null },
           (done, total) => { progress = `Checked ${done} of ${total} questions…`; render(); });
         records.set(result.run_id, result);
+        out.innerHTML = renderRun(result);
+        if (opts.onResult) opts.onResult(true);
         progress = null;
       } catch (err) { error = err.message; }
       busy = false; render();
@@ -409,23 +466,24 @@
   function renderBenchmark(b) {
     const po = b.seeded.pooled, ex = b.exhaustive.metrics, approaches = Object.keys(po);
     const suffix = b.tag ? "_" + b.tag : "";
-    const c = b.seeded.comparisons || {};
-    const num = (x) => `${x < 0 ? "\u2212" : "+"}${Math.abs(x).toFixed(2)}`;
-    const ci = (k) => c[k] ? `${num(c[k].mean_diff)}, 95% CI ${num(c[k].ci_low)} to ${num(c[k].ci_high)}` : "n/a";
+    const main = po.both || po.rules;
+    const perQuestion = main.proposals / (main.answerable + main.unanswerable);
+    const comparisons = Object.entries(b.seeded.comparisons || {});
+    const points = (n) => `${n > 0 ? "+" : ""}${(100 * n).toFixed(1)}`;
     const kinds = [...new Set(approaches.flatMap((a) => Object.keys(ex[a].wrong_accepted_by_kind)))].sort();
     return `<div class="v-bench-grid">
-        <div><h4>Wrong answers shown to the user</h4>${bars(po, approaches, "wrong_answer_shown", (x) => x.answerable + x.unanswerable, { relative: true })}</div>
+        <div><h4>Wrong answers shown</h4>${bars(po, approaches, "wrong_answer_shown", (x) => x.answerable + x.unanswerable)}</div>
         <div><h4>Correct answers shown</h4>${bars(po, approaches, "correct_answer_shown", (x) => x.answerable)}</div>
       </div>
-      <ul class="v-findings">
-        <li><b>The simple rules hold their own.</b> Rules alone and the model alone are within noise of each other (${ci("rules vs model")}), and the rules take about a millisecond.</li>
-        <li><b>Requiring both beats either one.</b> They fail on different answers, so fewer wrong ones get through: ${ci("both vs rules")} over rules, ${ci("both vs model")} over the model.</li>
-        <li><b>Every unanswerable question was declined</b> (${po.both ? po.both.unanswerable : po.rules.unanswerable} of ${po.both ? po.both.unanswerable : po.rules.unanswerable}), with ${approaches.reduce((n, a) => n + po[a].errors, 0)} checker errors.</li>
-      </ul>
+      <p class="v-findings">${po.both ? "With both checks" : "With rules alone"}, Verdict declined ${main.correct_abstention} of ${main.unanswerable} unanswerable questions and ${main.wrong_abstention} of ${main.answerable} answerable questions.</p>
       <details class="v-more"><summary>Every metric, per checker</summary>${metricsTable(po, approaches)}</details>
+      ${comparisons.length ? `<details class="v-more"><summary>Paired differences in success rate</summary>
+        <p class="v-note">Difference in percentage points, with a paired bootstrap over questions. Success means showing a correct answer or correctly declining.</p>
+        <div class="v-tablewrap"><table class="v-table"><thead><tr><th>Comparison</th><th>Difference</th><th>95% interval</th></tr></thead><tbody>
+        ${comparisons.map(([name, c]) => `<tr><th scope="row">${esc(name)}</th><td>${points(c.mean_diff)}</td><td>${points(c.ci_low)} to ${points(c.ci_high)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
       <details class="v-more"><summary>Wrong answers accepted, by kind of change (every answer checked once)</summary>
         <div class="v-tablewrap"><table class="v-table"><thead><tr><th></th>${approaches.map((a) => `<th>${esc(APPROACH[a])}</th>`).join("")}</tr></thead><tbody>${kinds.map((k) => `<tr><th scope="row">${esc(KIND[k] || k)}</th>${approaches.map((a) => `<td>${ex[a].wrong_accepted_by_kind[k] || "-"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
-      <p class="v-note">${b.n_cases} questions (${b.n_answerable} answerable, ${b.n_unanswerable} not in the documents), ${b.seeds.length} seeded runs, 3 answers each. ${esc(b.platform.split(" (")[0])}. Raw runs in <code>eval/results/sandbox_runs${suffix}/</code>.</p>`;
+      <p class="v-note">${b.n_cases} questions · ${b.seeds.length} seeded runs · ${Number(perQuestion.toFixed(2))} candidates per question on average. ${esc(b.platform.split(" (")[0])}. Raw runs in <code>eval/results/sandbox_runs${esc(suffix)}/</code>.</p>`;
   }
 
   window.SandboxUI = { esc, APPROACH, KIND, mountTrial, mountBatch, renderRun, renderBenchmark, bars, metricsTable };
