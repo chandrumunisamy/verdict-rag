@@ -58,7 +58,7 @@ window.__investigate = async (query) => {
 // A random batch, clicked like a visitor: returns what the page shows and what it downloads.
 window.__clickRun = async () => {
   const before = text(document.querySelector("#batch-result [data-run-id]"));
-  document.querySelector("#batch-root select[name=n]").value = "4";
+  document.querySelector('#batch-root input[name=n][value="4"]').click();
   document.querySelector("#batch-root .v-btn").click();
   await window.__wait(() => { const t = text(document.querySelector("#batch-result [data-run-id]")); return t && t !== before; });
   const shownId = document.querySelector("#batch-result [data-run-id]").dataset.runId;

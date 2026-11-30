@@ -86,9 +86,6 @@
 #trial:empty:before {
   content: "Opening the case index…";
 }
-.case-page form {
-  padding: 0;
-}
 .case-page .v-question {
   font-family: var(--sans);
 }

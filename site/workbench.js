@@ -17,6 +17,12 @@ let mode = "ask", worker, current, timer;
 const drafts = { ask: "", verify: "" };
 const loaded = new Set();
 
+function updateCounts() {
+  for (const field of [input, source]) {
+    $("#" + field.id + "-count").textContent = field.value.length.toLocaleString("en") + " / " + field.maxLength.toLocaleString("en");
+  }
+}
+
 // Keep links to the original inspector and its sections working.
 if (new URLSearchParams(location.search).has("q") || ["#try", "#trial", "#batch", "#benchmark", "#how"].includes(location.hash)) {
   location.replace("cases.html" + location.search + location.hash);
@@ -29,8 +35,10 @@ function chooseMode(next) {
   const info = modes[mode];
   for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
   $("#query-label").textContent = info.label;
+  $("#query-icon").setAttribute("href", "assets/icons.svg#" + (mode === "ask" ? "search" : "shield"));
   input.placeholder = info.placeholder;
   input.value = drafts[mode];
+  updateCounts();
   input.setCustomValidity("");
   output.hidden = true;
   idle();
@@ -54,9 +62,10 @@ function stopWorker() {
 cancel.addEventListener("click", () => { stopWorker(); idle(); runtime.textContent = "Run cancelled"; input.focus(); });
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => chooseMode(b.dataset.mode)));
 document.querySelectorAll("[data-suggestion]").forEach((b) => b.addEventListener("click", () => {
-  input.value = modes[mode].suggestions[Number(b.dataset.suggestion)]; input.setCustomValidity(""); output.hidden = true; input.focus();
+  input.value = modes[mode].suggestions[Number(b.dataset.suggestion)]; input.setCustomValidity(""); updateCounts(); output.hidden = true; input.focus();
 }));
-for (const field of [input, source]) field.addEventListener("input", () => { field.setCustomValidity(""); output.hidden = true; });
+for (const field of [input, source]) field.addEventListener("input", () => { field.setCustomValidity(""); updateCounts(); output.hidden = true; });
+window.addEventListener("pageshow", updateCounts);
 paste.addEventListener("toggle", () => {
   if (current) { paste.open = current.personal; return; }
   source.required = paste.open;
@@ -170,6 +179,7 @@ function showResult(r) {
     chooseMode("verify");
     input.value = sentence && sentence.length <= input.maxLength ? sentence.replace(/^\s*-\s*/, "").trim() : r.answer.text;
     source.value = best.text;
+    updateCounts();
     paste.open = true;
     input.focus();
     input.select();

@@ -37,11 +37,18 @@
           <button type="button" data-mode="verify" aria-pressed="false"><svg aria-hidden="true"><use href="assets/icons.svg#shield"/></svg>Verify a claim</button>
         </div>
         <form id="investigation">
-          <label for="query" id="query-label">Your question</label>
-          <textarea id="query" name="query" rows="2" maxlength="360" required placeholder="What would you like to find in the archive?"></textarea>
+          <div class="writer">
+            <div class="writer-head"><label for="query"><svg aria-hidden="true"><use id="query-icon" href="assets/icons.svg#search"/></svg><span id="query-label">Your question</span></label>
+              <span class="writer-count" id="query-count" aria-hidden="true">0 / 360</span></div>
+            <textarea id="query" name="query" rows="2" maxlength="360" required placeholder="What would you like to find in the archive?"></textarea>
+          </div>
           <div class="suggestions"><span>Try</span><button type="button" data-suggestion="0">Atlas ownership ↗</button><button type="button" data-suggestion="1">Travel allowance ↗</button></div>
           <details class="paste"><summary><svg aria-hidden="true"><use href="assets/icons.svg#file"/></svg>Use my own source<span aria-hidden="true">+</span></summary>
-            <label for="source">Source passage</label><textarea id="source" rows="3" maxlength="2400" placeholder="Paste up to 2,400 characters. This text stays in your browser."></textarea>
+            <div class="writer">
+              <div class="writer-head"><label for="source"><svg aria-hidden="true"><use href="assets/icons.svg#file"/></svg>Source passage</label>
+                <span class="writer-count" id="source-count" aria-hidden="true">0 / 2,400</span></div>
+              <textarea id="source" rows="3" maxlength="2400" placeholder="Paste a passage here. This text stays in your browser."></textarea>
+            </div>
           </details>
           <div class="actions"><button class="run" id="run" type="submit">Find answer <svg aria-hidden="true"><use href="assets/icons.svg#arrow"/></svg></button><div class="runtime" role="status" id="runtime">QA reader · ~86 MB on first use</div></div>
         </form>

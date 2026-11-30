@@ -176,7 +176,14 @@
       <div class="v-qpick">
         <div class="v-index-title">Case index</div>
         <div class="v-chips" role="group" aria-label="Example questions"></div>
-        <label class="v-qselect"><span class="v-select-caption">Browse all</span><select></select></label>
+        <button class="v-browse" type="button" aria-haspopup="dialog" disabled>Browse cases <span></span></button>
+        <dialog class="v-picker" aria-labelledby="${esc(root.id)}-picker-title">
+          <div class="v-picker-top"><h2 id="${esc(root.id)}-picker-title">Choose a case</h2>
+            <button type="button" class="v-picker-close" aria-label="Close case picker">×</button></div>
+          <div class="v-find"><input type="search" aria-label="Search cases" autocomplete="off" placeholder="Search by question or case ID" autofocus>
+            <button type="button" class="v-clear" aria-label="Clear search" hidden>×</button></div>
+          <p class="v-found" role="status"></p><div class="v-options"></div>
+        </dialog>
         <aside class="v-source-preview" hidden>
           <div class="v-source-label"></div><strong></strong><blockquote></blockquote>
           <button type="button" class="v-link">Read source passages ↓</button>
@@ -185,8 +192,8 @@
       <div class="v-sheet">
       <div class="v-qhead"><div class="v-qmeta"></div><h3 class="v-question">Loading questions…</h3><p class="v-qhint"></p></div>
       <div class="v-rows"></div>
-      <label class="v-own-label" for="${esc(root.id)}-claim">Test your own answer</label>
       <form class="v-own" autocomplete="off">
+        <label class="v-own-label" for="${esc(root.id)}-claim">Test your own answer</label>
         <input type="text" id="${esc(root.id)}-claim" minlength="3" maxlength="400" required placeholder="Enter a candidate answer">
         <button type="submit" class="v-btn" disabled>Check answer</button>
       </form>
@@ -232,7 +239,6 @@
       btn.textContent = checkingOwn.has(st.qid) ? "Checking…" : common.modelState === "off" && state.ready ? "Check rules" : "Check answer";
       input.placeholder = state.modelPending ? "You can type while the checks load" : "Enter a candidate answer";
       root.querySelectorAll(".v-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qid === st.qid)));
-      $(".v-qselect select").value = st.qid;
     }
 
     function summary(rec, c, state) {
@@ -278,7 +284,46 @@
     }
 
     $(".v-chips").addEventListener("click", (e) => { const b = e.target.closest(".v-chip"); if (b) load(b.dataset.qid); });
-    $(".v-qselect select").addEventListener("change", (e) => { if (e.target.value) load(e.target.value); });
+    const picker = $(".v-picker"), search = $(".v-find input"), options = $(".v-options");
+    const aliases = new Map((opts.featured || []).map((f) => [f.qid, f.label]));
+    function filterCases() {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const cases = st.cases.filter((c) => {
+        const text = [c.qid, c.question, aliases.get(c.qid)].join(" ").toLowerCase();
+        return words.every((word) => text.includes(word));
+      });
+      $(".v-clear").hidden = !search.value;
+      $(".v-found").textContent = cases.length ? `${cases.length} ${cases.length === 1 ? "case" : "cases"}` : "No matching cases. Try another search.";
+      options.innerHTML = cases.map((c) => `<button type="button" data-case="${esc(c.qid)}" aria-current="${c.qid === st.qid}">
+        <span class="v-option-id">${esc(c.qid.toUpperCase())}</span><span>${esc(c.question)}</span>
+        ${c.qid === st.qid ? ICON.yes : ""}</button>`).join("");
+      options.scrollTop = 0;
+    }
+    $(".v-browse").addEventListener("click", () => {
+      search.value = "";
+      filterCases();
+      picker.showModal();
+      search.focus();
+    });
+    $(".v-picker-close").addEventListener("click", () => picker.close());
+    search.addEventListener("input", filterCases);
+    $(".v-clear").addEventListener("click", () => { search.value = ""; filterCases(); search.focus(); });
+    picker.addEventListener("keydown", (e) => {
+      const items = [...options.children];
+      if (!items.length) return;
+      if (e.target === search && e.key === "Enter") { e.preventDefault(); items[0].click(); return; }
+      if (!["ArrowDown", "ArrowUp"].includes(e.key) || (e.target !== search && !options.contains(e.target))) return;
+      e.preventDefault();
+      const index = items.indexOf(e.target);
+      const next = e.key === "ArrowDown" ? Math.min(index + 1, items.length - 1) : index - 1;
+      (items[next] || search).focus();
+    });
+    options.addEventListener("click", (e) => {
+      const option = e.target.closest("[data-case]");
+      if (!option) return;
+      picker.close();
+      if (option.dataset.case !== st.qid) load(option.dataset.case);
+    });
     $(".v-source-preview button").addEventListener("click", () => {
       $(".v-evidence").open = true;
       $(".v-evidence summary").focus();
@@ -333,13 +378,8 @@
       st.byQid = Object.fromEntries(st.cases.map((c) => [c.qid, c]));
       const featured = (opts.featured || []).filter((f) => st.byQid[f.qid]);
       $(".v-chips").innerHTML = featured.map((f) => `<button type="button" class="v-chip" data-qid="${esc(f.qid)}" aria-pressed="false"><span class="v-chip-id">${esc(f.qid.toUpperCase())}</span><span class="v-chip-label">${esc(f.label)}</span></button>`).join("");
-      $(".v-select-caption").textContent = `Browse all (${st.cases.length})`;
-      const option = (qid, label) => `<option value="${esc(qid)}">${esc(qid.toUpperCase())} · ${esc(label)}</option>`;
-      const featuredIds = new Set(featured.map((f) => f.qid));
-      const otherCases = st.cases.filter((c) => !featuredIds.has(c.qid));
-      $(".v-qselect select").innerHTML =
-        (featured.length ? `<optgroup label="Featured cases">${featured.map((f) => option(f.qid, f.label)).join("")}</optgroup>` : "") +
-        (otherCases.length ? `<optgroup label="Question library">${otherCases.map((c) => option(c.qid, c.question)).join("")}</optgroup>` : "");
+      $(".v-browse span").textContent = st.cases.length;
+      $(".v-browse").disabled = false;
       const start = st.byQid[opts.initial] ? opts.initial : featured[0] ? featured[0].qid : st.cases[0].qid;
       load(start);
     })();
@@ -403,26 +443,30 @@
     root.classList.add("v-batch");
     root.innerHTML = `
       <form class="v-batch-controls" autocomplete="off">
-        <label>Questions <select name="n"></select></label>
-        <label>Seed <input name="seed" inputmode="numeric" placeholder="random" pattern="\\d{1,9}" aria-label="Seed (optional)"></label>
+        <fieldset class="v-size"><legend>Questions</legend><div class="v-size-options"></div></fieldset>
+        <label class="v-seed"><span>Seed <small>Optional</small></span>
+          <span class="v-seed-field"><b aria-hidden="true">#</b><input name="seed" inputmode="numeric" placeholder="Random" pattern="\\d{1,9}" title="Enter 1 to 9 digits, or leave empty for a random seed." aria-label="Seed (optional)"></span></label>
         <button type="submit" class="v-btn"></button>
         <span class="v-batch-status" aria-live="polite"></span>
       </form>
       <div class="v-batch-result"></div>`;
     const $ = (s) => root.querySelector(s);
     const out = opts.resultRoot || $(".v-batch-result");
-    const count = $('select[name="n"]');
+    const sizesRoot = $(".v-size-options");
     backend.cases().then((cases) => {
       if (!cases?.length) return;
       const sizes = [4, 8, 16].filter((n) => n < cases.length);
-      count.innerHTML = [...sizes, cases.length].map((n) => `<option value="${n}">${n === cases.length ? "All " : ""}${n}</option>`).join("");
+      sizesRoot.innerHTML = [...sizes, cases.length].map((n, i) => `<label><input type="radio" name="n" value="${n}" ${i === 0 ? "checked" : ""}>
+        <span>${n === cases.length ? "All " : ""}${n}</span></label>`).join("");
       render();
     }).catch(() => { error = "The question library could not load."; render(); });
 
     function render() {
       const s = backend.state, ms = modelState(s);
       const btn = $(".v-btn");
-      btn.disabled = busy || !count.value || !s.ready || ms === "pending";
+      btn.disabled = busy || !sizesRoot.childElementCount || !s.ready || ms === "pending";
+      $(".v-size").disabled = busy;
+      $(".v-seed input").disabled = busy;
       btn.textContent = busy ? "Running…" : ms === "off" && s.ready ? "Run rules only" : "Run batch";
       $(".v-batch-status").textContent = error || progress || (!s.ready ? s.error ? "Checkers unavailable" : "Starting the checkers…" : ms === "pending" ? "Waiting for the NLI model…" : "");
     }
