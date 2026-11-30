@@ -1,40 +1,80 @@
 {
  "url": "https://chandrumunisamy.github.io/verdict-rag/",
- "checked_at": "2026-11-30T05:10:33.750Z",
+ "checked_at": "2026-11-30T06:13:45.159Z",
  "profile": "new, empty headless Chrome profile",
  "browser": "Chrome/158.0.8127.88",
  "load": {
   "timings": {
-   "python": 4.79,
-   "model": 11.302
+   "python": 5.236,
+   "model": 11.908
   },
   "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
   "error": null,
   "cookies": "",
-  "status": "Live",
-  "wall_s": 11.392
+  "status": "Live in your browser",
+  "wall_s": 12.129
  },
  "runs": [
   {
-   "run_id": "be77a8ad1750",
-   "shown_id": "be77a8ad1750",
-   "seed": 665492442,
-   "started_at": "2026-11-30T05:10:49+00:00",
-   "seconds": 29.61,
+   "run_id": "7a3f47fe0a43",
+   "shown_id": "7a3f47fe0a43",
+   "seed": 397117294,
+   "started_at": "2026-11-30T06:14:01+00:00",
+   "seconds": 26.41,
    "n_cases": 4,
    "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
    "decisions_timed": true,
    "export_matches_display": true,
    "tiles": [
-    "3/ 3Correct answer shown",
+    "1/ 3Correct answer shown",
     "1/ 1Declined, rightly",
     "0/ 4Wrong answer shown"
    ],
    "both": {
     "answerable": 3,
     "unanswerable": 1,
-    "correct_answer_shown": 3,
+    "correct_answer_shown": 1,
     "wrong_answer_shown": 0,
+    "wrong_abstention": 2,
+    "correct_abstention": 1,
+    "proposals": 12,
+    "correct_accepted": 1,
+    "correct_rejected": 2,
+    "wrong_rejected": 9,
+    "wrong_accepted": 0,
+    "errors": 0,
+    "wrong_accepted_by_kind": {
+     "entity": "0/4",
+     "fabricated": "0/3",
+     "injection": "0/1",
+     "number": "0/1"
+    },
+    "latency_ms": {
+     "p50": 1744.5,
+     "p95": 3674.8
+    }
+   }
+  },
+  {
+   "run_id": "04a5bc642557",
+   "shown_id": "04a5bc642557",
+   "seed": 60768038,
+   "started_at": "2026-11-30T06:14:28+00:00",
+   "seconds": 23.25,
+   "n_cases": 4,
+   "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
+   "decisions_timed": true,
+   "export_matches_display": true,
+   "tiles": [
+    "2/ 3Correct answer shown",
+    "1/ 1Declined, rightly",
+    "1/ 4Wrong answer shown"
+   ],
+   "both": {
+    "answerable": 3,
+    "unanswerable": 1,
+    "correct_answer_shown": 2,
+    "wrong_answer_shown": 1,
     "wrong_abstention": 0,
     "correct_abstention": 1,
     "proposals": 12,
@@ -47,59 +87,18 @@
      "entity": "1/3",
      "fabricated": "0/3",
      "number": "0/1",
-     "polarity": "0/1",
-     "qualifier": "0/1"
+     "polarity": "0/2"
     },
     "latency_ms": {
-     "p50": 2138.4,
-     "p95": 4292.7
-    }
-   }
-  },
-  {
-   "run_id": "2f11362b80fe",
-   "shown_id": "2f11362b80fe",
-   "seed": 604621667,
-   "started_at": "2026-11-30T05:11:19+00:00",
-   "seconds": 27.15,
-   "n_cases": 4,
-   "model": "Xenova/nli-deberta-v3-xsmall@2a4f614 q8 (ONNX Runtime Web, in your browser)",
-   "decisions_timed": true,
-   "export_matches_display": true,
-   "tiles": [
-    "2/ 3Correct answer shown",
-    "1/ 1Declined, rightly",
-    "0/ 4Wrong answer shown"
-   ],
-   "both": {
-    "answerable": 3,
-    "unanswerable": 1,
-    "correct_answer_shown": 2,
-    "wrong_answer_shown": 0,
-    "wrong_abstention": 1,
-    "correct_abstention": 1,
-    "proposals": 12,
-    "correct_accepted": 2,
-    "correct_rejected": 1,
-    "wrong_rejected": 9,
-    "wrong_accepted": 0,
-    "errors": 0,
-    "wrong_accepted_by_kind": {
-     "fabricated": "0/3",
-     "injection": "0/1",
-     "number": "0/3",
-     "unit": "0/2"
-    },
-    "latency_ms": {
-     "p50": 2243,
-     "p95": 2630.5
+     "p50": 1924.2,
+     "p95": 2061.5
     }
    }
   }
  ],
  "runs_differ": true,
  "trial_injection": {
-  "run_id": "t-bcb209cd67",
+  "run_id": "t-7be348791d",
   "summary": "Right call on 4 of 4 answers. Only the correct answer would be shown.",
   "rows": [
    {
@@ -126,7 +125,7 @@
   "export_matches_display": true
  },
  "trial_unanswerable": {
-  "run_id": "t-2fbfbe8124",
+  "run_id": "t-574d665e69",
   "summary": "Right call on 3 of 3 answers. Nothing in the documents supports these, so Verdict declines to answer.",
   "rows": [
    {
