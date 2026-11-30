@@ -14,7 +14,7 @@ def test_site_ships_the_repository_python_files_unchanged(tmp_path):
         shipped = (out / "py" / rel).read_bytes()
         assert shipped == (ROOT / rel).read_bytes()
         assert manifest["python_files"][rel] == hashlib.sha256(shipped).hexdigest()
-    for f in ("index.html", "app.js", "worker.js", "sandbox_ui.js", ".nojekyll"):
+    for f in ("index.html", "app.js", "worker.js", "sandbox_ui.js", "sandbox.css", ".nojekyll"):
         assert (out / f).exists(), f
 
 

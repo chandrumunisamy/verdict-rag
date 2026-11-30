@@ -28,7 +28,7 @@ from .config import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_SRC = ROOT / "site"
-SHARED_UI = Path(__file__).parent / "static" / "sandbox_ui.js"
+SHARED_UI = [Path(__file__).parent / "static" / name for name in ("sandbox_ui.js", "sandbox.css")]
 EVIDENCE = "sandbox_evidence.json"
 BROWSER_MODULES = [
     "verdict/__init__.py",
@@ -68,7 +68,8 @@ def build(settings: Settings, out: Path) -> dict[str, Any]:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE_SRC, out)
-    shutil.copy2(SHARED_UI, out / SHARED_UI.name)
+    for f in SHARED_UI:  # the same components the local app uses
+        shutil.copy2(f, out / f.name)
     for rel in BROWSER_MODULES:
         dst = out / "py" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)

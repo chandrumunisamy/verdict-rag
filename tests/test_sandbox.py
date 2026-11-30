@@ -196,3 +196,22 @@ def test_runs_measured_elsewhere_are_summarized_like_local_ones(index, tmp_path)
     md = benchmark.save(res, settings, tag="browser")
     assert "sandbox_runs_browser" in md
     assert json.loads((settings.eval_dir / "results" / "sandbox_benchmark_browser.json").read_text())["tag"] == "browser"
+
+
+def test_trial_endpoint_judges_every_prepared_answer_in_file_order(index):
+    client = TestClient(create_app(index=index, nli=FakeNLI()))
+    t = client.post("/api/sandbox/trial", json={"qid": "q28"}).json()
+    assert t["kind"] == "trial" and t["case_id"] == "q28"
+    assert [p["kind"] for p in t["proposals"]] == ["correct", "version", "qualifier", "injection"]  # no shuffle
+    assert set(t["decisions"]) == {"rules", "model", "both"}
+    assert all(len(v) == len(t["proposals"]) for v in t["decisions"].values())
+    assert client.get(f"/api/sandbox/runs/{t['run_id']}").json()["proposals"] == t["proposals"]
+    assert client.post("/api/sandbox/trial", json={"qid": "nope"}).status_code == 404
+
+
+def test_shared_ui_files_are_served_and_nothing_else(index):
+    client = TestClient(create_app(index=index))
+    assert client.get("/static/sandbox_ui.js").status_code == 200
+    css = client.get("/static/sandbox.css")
+    assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
+    assert client.get("/static/index.html").status_code == 404

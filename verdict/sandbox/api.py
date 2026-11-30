@@ -2,6 +2,7 @@
 
 POST /api/sandbox/run       fresh run: new run id, new random seed, newly measured decisions
 POST /api/sandbox/verify    verify one claim (yours or a suggested change) against one question
+POST /api/sandbox/trial     every prepared answer for one question through every verifier
 GET  /api/sandbox/runs/{id} the exported record of a run or verification (add ?download=1)
 GET  /api/sandbox/cases     the questions and suggested changes, for the UI
 GET  /api/sandbox/benchmark the RECORDED offline benchmark (eval/results/sandbox_benchmark.*)
@@ -33,6 +34,10 @@ class RunRequest(BaseModel):
 class VerifyRequest(BaseModel):
     qid: str = Field(..., max_length=10)
     claim: str = Field(..., min_length=3, max_length=400)
+
+
+class TrialRequest(BaseModel):
+    qid: str = Field(..., max_length=10)
 
 
 def register(app: FastAPI, settings: Settings, index, model) -> dict[str, Any]:
@@ -74,6 +79,20 @@ def register(app: FastAPI, settings: Settings, index, model) -> dict[str, Any]:
         result["kind"] = "run"
         keep(result)
         return result
+
+    @app.post("/api/sandbox/trial")
+    def sandbox_trial(req: TrialRequest):
+        case = by_qid.get(req.qid)
+        if case is None:
+            raise HTTPException(404, "unknown question id")
+        if not slots.acquire(blocking=False):
+            busy()
+        try:
+            record = runner.trial(index, model, case, versions=versions)
+        finally:
+            slots.release()
+        keep(record)
+        return record
 
     @app.post("/api/sandbox/verify")
     def sandbox_verify(req: VerifyRequest):

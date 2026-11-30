@@ -17,7 +17,7 @@
 | Language / stack | Python 3.10+ (developed on 3.12, Windows), FastAPI, NumPy, fastembed (ONNX, CPU), Anthropic SDK (Claude), Pydantic. |
 | LLM | Claude via the Anthropic API, default model `claude-opus-5-5` for both drafting and verification (configurable). |
 | Version | v2, reviewed twice (`docs/SELF_REVIEW.md`): a self-audit (26 issues; 24 fixed, 2 need a real e2e run) and an external review by GPT Astra 6.2 (verdict: worth improving; 9 findings, see section 13). |
-| Tests | 145 offline tests (no API key or model download needed; includes checks on the eval labels themselves), ruff lint clean. |
+| Tests | 147 offline tests (no API key or model download needed; includes checks on the eval labels themselves), ruff lint clean. |
 | Public demo | **https://chandrumunisamy.github.io/verdict-rag/** (GitHub Pages, free, always on). Runs the verification sandbox in the visitor's browser (Pyodide + ONNX Runtime Web); evidence and benchmark tables are recorded. Source: https://github.com/chandrumunisamy/verdict-rag (MIT). |
 | **Not yet done** | **No Anthropic API key has been configured, so the Claude-powered pipeline and the end-to-end evaluation (`python -m verdict eval e2e`) have never run against the real API.** Measured so far: retrieval (offline) and the verifier on its own (the verification sandbox, section 9a); the full Claude pipeline is not measured end to end. **Known open bug** (assigned to the owner, see `docs/OWNER_TASK_AUDIT_FIX.md`): the number audit checks that a number appears in the evidence, not what it describes, and counts the verifier's own quote as evidence. |
 
@@ -137,7 +137,7 @@ Production touches: at most 4 concurrent trials (HTTP 429 beyond that); the tria
 - **Trial**: live timeline, claims with verdict badges (rejected claims struck through as "withheld"), quote and match %, audit notes, conflict cards, quarantined passages in red, evidence cards with BM25/dense ranks, a trust gauge, and a JSON export of the trial record.
 - **vs naive RAG**: the same question through both systems, side by side.
 - **Retrievers**: four columns comparing BM25, dense, RRF and RRF + cross-encoder.
-- **Verification sandbox** (first tab without an API key): fresh sandbox runs with live retrieval (`POST /api/sandbox/run`), verify-your-own-claim (`POST /api/sandbox/verify`), exports (`GET /api/sandbox/runs/{id}?download=1`) and the recorded benchmark. Rendering lives in `static/sandbox_ui.js`, shared with the public demo.
+- **Verification sandbox** (first tab without an API key): one question in detail (`POST /api/sandbox/trial`: every prepared answer through both checks), your own answer (`POST /api/sandbox/verify`), random batches (`POST /api/sandbox/run`), exports (`GET /api/sandbox/runs/{id}?download=1`) and the recorded benchmark. The components (`static/sandbox_ui.js`, `static/sandbox.css`) are shared with the public demo; each page supplies a small backend (HTTP here, a Web Worker there).
 
 `serve` starts through `boot.py` (`LazyApp`): the page and recorded data are served at once while the index and models load in a background thread (about 6 s locally); other routes return 503 until then.
 
@@ -264,13 +264,13 @@ verdict/
   server.py          FastAPI app factory create_app()
   boot.py            LazyApp: instant page, models load in the background
   site.py            builds the static public demo (BROWSER_MODULES are copied byte for byte)
-  static/index.html  UI; static/sandbox_ui.js (sandbox rendering, shared with the public demo)
+  static/index.html  UI; static/sandbox_ui.js + sandbox.css (sandbox components, shared with the public demo)
 site/                public demo: index.html, app.js (UI), worker.js (Pyodide + Transformers.js/ONNX Runtime Web)
 deploy/              compare_parity.py, parity_diagnosis.py, browser_benchmark.html, measure_cold_start.py
 data/corpus/         demo corpus + verdict.settings.json (calibration result)
 eval/                questions.jsonl, paraphrases.jsonl, sandbox_cases.jsonl, results/*.md|json
                      (sandbox_benchmark{,_q8,_browser}.md, sandbox_runs*/, sandbox_evidence.json, browser_parity.md)
-tests/               145 offline tests (conftest, retrieval, ingest/grounding, hardening, trial, server, llm, eval, labels,
+tests/               147 offline tests (conftest, retrieval, ingest/grounding, hardening, trial, server, llm, eval, labels,
                      sandbox, boot, site)
 docs/                SELF_REVIEW.md (both review rounds and the status of every finding), INTERVIEW.md (honest pitch + Q&A),
                      OWNER_TASK_AUDIT_FIX.md (the open audit bug, for the owner to fix), PROJECT_OVERVIEW.md (this file)
@@ -305,7 +305,7 @@ Dockerfile           python:3.12-slim, models + index baked in, non-root user
 ```bash
 python -m venv .venv && .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest                                       # 145 offline tests
+python -m pytest                                       # 147 offline tests
 python -m verdict eval retrieval                       # offline ablation
 python -m verdict sandbox                              # verification benchmark (~6 min)
 python -m verdict serve                                # UI: live sandbox + retrievers without a key

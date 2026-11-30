@@ -25,6 +25,7 @@ from .retrieval import MODES, load_or_build
 from .trial import TrialCancelled, VerdictEngine
 
 STATIC = Path(__file__).parent / "static"
+SHARED_STATIC = {"sandbox_ui.js": "text/javascript", "sandbox.css": "text/css"}
 EXAMPLE_IDS = ["q28", "q31", "q24", "q38", "q39", "q42", "q20", "q15", "q35", "q32"]
 
 
@@ -74,9 +75,11 @@ def create_app(settings: Settings = SETTINGS, llm: LLM | None = None, index=None
     def home():
         return FileResponse(STATIC / "index.html")
 
-    @app.get("/static/sandbox_ui.js", include_in_schema=False)
-    def sandbox_ui():  # shared with the static public demo (verdict/site.py)
-        return FileResponse(STATIC / "sandbox_ui.js", media_type="text/javascript")
+    @app.get("/static/{name}", include_in_schema=False)
+    def shared_static(name: str):  # the sandbox UI, shared with the public demo (verdict/site.py)
+        if name not in SHARED_STATIC:
+            raise HTTPException(404)
+        return FileResponse(STATIC / name, media_type=SHARED_STATIC[name])
 
     @app.get("/api/status")
     def status():

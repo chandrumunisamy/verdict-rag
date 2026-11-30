@@ -50,6 +50,17 @@ def proposals_for(case: dict[str, Any], rng: random.Random, budget: int = BUDGET
     return [{"pid": f"P{i}", **p} for i, p in enumerate(props, start=1)]
 
 
+def prepared_proposals(case: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every prepared proposal for one question, in the case file's order (no sampling, no shuffle):
+    what the UI shows for a single question, so it can list the answers before they are judged."""
+    if case["answerable"]:
+        props = [{"text": case["claim"], "kind": "correct", "should_accept": True}]
+        props += [{"text": m["text"], "kind": m["kind"], "should_accept": False} for m in case["mutations"]]
+    else:
+        props = [{"text": t, "kind": "fabricated", "should_accept": False} for t in case["fabricated"]]
+    return [{"pid": f"P{i}", **p} for i, p in enumerate(props, start=1)]
+
+
 def choose_cases(cases: list[dict[str, Any]], rng: random.Random, sample: int | None) -> list[dict[str, Any]]:
     """All cases, or a sample stratified so unanswerable questions keep their share."""
     if not sample or sample >= len(cases):
@@ -190,6 +201,24 @@ async def verify_claim(case: dict[str, Any], claim: str, evidence_for: EvidenceF
             "claim": claim, "known_label": known_label(case, claim),
             "evidence": evidence, "retrieval_ms": retrieval_ms, "decisions": decisions,
             "shown": "accepted" if decisions.get("both", decisions["rules"])["accept"] else "withheld (abstain)"}
+
+
+async def trial(case: dict[str, Any], evidence_for: EvidenceFor, predict: Predict | None,
+                versions: dict[str, str] | None = None) -> dict[str, Any]:
+    """Every prepared proposal for one question through every verifier, on identical evidence.
+    Same record shape as one case of a run, so the same code renders and exports both."""
+    t0 = time.perf_counter()
+    props = prepared_proposals(case)
+    evidence, retrieval_ms = evidence_for(case)
+    decisions: dict[str, list[dict[str, Any]]] = {}
+    for p in props:
+        for a, d in (await verify_all(p["text"], evidence, predict)).items():
+            decisions.setdefault(a, []).append({"pid": p["pid"], **d})
+    return {"run_id": "t-" + uuid.uuid4().hex[:10], "kind": "trial",
+            "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "seconds": round(time.perf_counter() - t0, 2), "versions": versions or {},
+            "case_id": case["qid"], "question": case["question"], "type": case["type"], "answerable": case["answerable"],
+            "proposals": props, "evidence": evidence, "retrieval_ms": retrieval_ms, "decisions": decisions}
 
 
 def outcome(case: dict[str, Any], props: list[dict[str, Any]], decisions: list[dict[str, Any]]) -> dict[str, Any]:

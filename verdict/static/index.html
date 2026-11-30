@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verdict</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235b5bd6' d='M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/sandbox.css">
 <style>
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
@@ -156,28 +157,7 @@ dialog .db { padding: 16px 18px; white-space: pre-wrap; font-size: 14px; line-he
 dialog mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 1px 0; }
 .x { margin-left: auto; border: 0; background: var(--surface-2); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
 [hidden] { display: none !important; }
-/* verification sandbox */
-.note-bar { font-size: 13px; color: var(--muted); margin-top: 10px; }
-.legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; }
-.live { background: var(--ok-soft); color: var(--ok); font-weight: 700; padding: 2px 8px; border-radius: 6px; }
-.recorded { background: var(--warn-soft); color: var(--warn); font-weight: 700; padding: 2px 8px; border-radius: 6px; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
-.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.tbl th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
-.tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.acc { color: var(--ok); font-weight: 700; white-space: nowrap; }
-.rej { color: var(--bad); font-weight: 700; white-space: nowrap; }
-.meta-grid { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 8px 0; }
-.meta-grid b { color: var(--text); font-family: var(--mono); }
-.case { border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
-.case > summary { cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.case > div { padding: 0 12px 12px; }
-.why { font-size: 12px; color: var(--faint); }
-.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-.controls select, .controls textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
-textarea#sb-claim { width: 100%; min-height: 64px; margin-top: 8px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
-.btn.sm { padding: 8px 14px; }
-.tblwrap { overflow-x: auto; }
+.sb-section h3 { margin-bottom: 18px; }
 </style>
 </head>
 <body>
@@ -239,39 +219,9 @@ textarea#sb-claim { width: 100%; min-height: 64px; margin-top: 8px; font: inheri
   <section id="view-search" hidden><div class="four" id="search-cols"></div></section>
 
   <section id="view-sandbox" hidden>
-    <div class="card">
-      <h3>What this sandbox tests</h3>
-      <div>The project's core claim: <b>given the same evidence, the verifier accepts a correct answer, rejects a plausible but wrong change, and abstains when the knowledge base has no answer.</b> Each question gets 3 proposed answers (the correct one plus 2 wrong changes, or 3 fabricated ones for unanswerable questions) in random order. The first accepted proposal is what a user would see; if none is accepted, the system abstains.</div>
-      <div class="legend"><span class="live">LIVE</span> sections 1 and 2 run on this server on every click, with synthetic test data only, no paid API (the NLI model runs locally on CPU). <span class="recorded">RECORDED</span> section 3 was measured offline and is shown as saved.</div>
-      <div class="note-bar" id="sb-model"></div>
-    </div>
-
-    <div class="card">
-      <h3>1 · Run a fresh sandbox run <span class="live">LIVE</span></h3>
-      <div class="controls">
-        <label class="small muted" for="sb-n">Questions to sample</label>
-        <select id="sb-n"><option value="8" selected>8 (about 10-20 s)</option><option value="16">16</option><option value="43">all 43 (1-2 min)</option></select>
-        <button class="btn sm" id="sb-run">Run fresh sandbox run</button>
-        <span class="small muted" id="sb-status"></span>
-      </div>
-      <div id="sb-result"></div>
-    </div>
-
-    <div class="card">
-      <h3>2 · Verify your own claim <span class="live">LIVE</span></h3>
-      <div class="controls">
-        <select id="sb-q" aria-label="Question"></select>
-      </div>
-      <div class="controls" id="sb-presets"></div>
-      <textarea id="sb-claim" aria-label="Claim to verify"></textarea>
-      <div class="controls"><button class="btn sm" id="sb-verify">Verify claim</button><span class="small muted" id="sb-vstatus"></span></div>
-      <div id="sb-vresult"></div>
-    </div>
-
-    <div class="card">
-      <h3>3 · Recorded benchmark: rules vs model <span class="recorded">RECORDED</span></h3>
-      <div id="sb-bench" class="small muted">Loading…</div>
-    </div>
+    <div class="card sb-section"><h3>Judge one question</h3><div id="sb-trial"></div></div>
+    <div class="card sb-section"><h3>Random batch</h3><div id="sb-batch"></div></div>
+    <div class="card sb-section"><h3>Recorded benchmark</h3><div id="sb-bench" class="small muted">Loading…</div></div>
   </section>
 </div>
 
@@ -286,11 +236,12 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const VERDICT_LABEL = { supported: "✓ Supported", partially_supported: "◐ Partial", contradicted: "✗ Contradicted", unsupported: "✗ Unsupported", pending: "… Pending" };
 const MODE_LABEL = { bm25: "BM25 (keywords)", dense: "Dense (embeddings)", hybrid: "Hybrid (RRF)", hybrid_rerank: "Hybrid + cross-encoder" };
-let mode = "trial", llm = false, source = null, evidence = {}, quarantined = [], lastResult = null, sandboxModel = null, sbCases = [], sbLoaded = false, booted = false;
+let mode = "trial", llm = false, source = null, evidence = {}, quarantined = [], lastResult = null, sbLoaded = false, booted = false;
 
-function setLive(ready) {
-  ["#sb-run", "#sb-verify"].forEach((sel) => ($(sel).disabled = !ready));
-  $("#sb-status").textContent = ready ? "" : "Live runs unlock when the models finish loading (the server just started).";
+function setLive(ready, model) {
+  sbBackend.state.ready = ready;
+  if (model !== undefined) { sbBackend.state.model = model; sbBackend.state.modelPending = false; }
+  sbBackend.emit();
 }
 
 async function init() {
@@ -303,19 +254,17 @@ async function init() {
     if (!st.error) setTimeout(init, 2000);
     return;
   }
-  setLive(true);
+  setLive(true, !!st.sandbox_model && st.sandbox_model !== "not loaded");
   llm = st.llm;
   $("#status").innerHTML = llm
     ? `<span class="dot on"></span>Claude · ${esc(st.model)} · ${st.documents} docs / ${st.chunks} chunks`
-    : `<span class="dot off"></span>Public demo · no LLM API · ${st.documents} docs / ${st.chunks} chunks`;
+    : `<span class="dot off"></span>No API key · ${st.documents} docs / ${st.chunks} chunks`;
   if (st.quarantined_chunks) $("#status").innerHTML += ` · <span title="passages that try to instruct the model are never shown to it">🛡 ${st.quarantined_chunks} quarantined</span>`;
   if (!llm) {
-    document.querySelectorAll('[data-mode="trial"],[data-mode="compare"]').forEach((b) => { b.disabled = true; b.title = "Needs an Anthropic API key; switched off in this public demo so clicks cost nothing"; });
+    document.querySelectorAll('[data-mode="trial"],[data-mode="compare"]').forEach((b) => { b.disabled = true; b.title = "Needs an Anthropic API key in .env"; });
     $("#mode-note").hidden = false;
-    $("#mode-note").textContent = "Trial and vs naive RAG run the Claude pipeline and need an Anthropic API key, so they are switched off in this public demo. The Verification sandbox and Retrievers tabs run live.";
+    $("#mode-note").textContent = "Trial and vs naive RAG run the Claude pipeline: add ANTHROPIC_API_KEY to .env and restart. The Verification sandbox and Retrievers tabs work without a key.";
   }
-  sandboxModel = st.sandbox_model;
-  renderModelNote();
   if (!booted) { booted = true; setMode(llm ? "trial" : "sandbox"); }
   const ex = await fetch("/api/examples").then((r) => r.json());
   $("#examples").innerHTML = ex.map((e) => `<button class="chip" data-q="${esc(e.question)}"><b>${esc(e.type.replace("_", " "))}</b>${esc(e.question)}</button>`).join("");
@@ -540,36 +489,8 @@ document.addEventListener("click", (e) => {
 $("#evidence").addEventListener("dblclick", (e) => { const ev = e.target.closest(".ev"); if (ev) openDoc(ev.dataset.sid); });
 $("#doc-close").addEventListener("click", () => $("#doc").close());
 // ---------------------------------------------------------------- verification sandbox
-const { renderRun, renderVerify, renderBenchmark } = SandboxUI;
-const download = (r, label) => `<a class="ghost" href="/api/sandbox/runs/${encodeURIComponent(r.run_id)}?download=1" download>${label}</a>`;
-
-function renderModelNote() {
-  $("#sb-model").textContent = sandboxModel == null ? "Verifiers: deterministic rules and a local NLI model (loading…)."
-    : sandboxModel !== "not loaded"
-      ? `Verifiers: deterministic rules, and the NLI model ${sandboxModel} (ONNX, CPU). The shipped verdict requires both to accept, because that combination won the recorded benchmark.`
-      : "NLI model not loaded on this server: the sandbox runs the rule checker only.";
-}
-
-async function loadSandbox() {
-  if (sbLoaded) return;
-  sbLoaded = true;
-  renderModelNote();
-  sbCases = await fetch("/api/sandbox/cases").then((r) => r.json());
-  $("#sb-q").innerHTML = sbCases.map((c) => `<option value="${esc(c.qid)}">${esc(c.qid)} · ${esc(c.type.replace("_", " "))} · ${esc(c.question)}</option>`).join("");
-  pickQuestion();
-  const b = await fetch("/api/sandbox/benchmark").then((r) => r.ok ? r.json() : null).catch(() => null);
-  $("#sb-bench").innerHTML = b ? renderBenchmark(b.summary) : "No recorded benchmark on this server.";
-}
-
-function pickQuestion() {
-  const c = sbCases.find((x) => x.qid === $("#sb-q").value);
-  if (!c) return;
-  const presets = SandboxUI.presets(c);
-  $("#sb-presets").innerHTML = '<span class="small muted">Fill in:</span>' + presets.map((p, i) => `<button class="ghost" data-preset="${i}">${esc(p.label)}</button>`).join("");
-  $("#sb-presets").dataset.presets = JSON.stringify(presets.map((p) => p.text));
-  $("#sb-claim").value = presets[0].text;
-}
-
+// The same components as the public demo (static/sandbox_ui.js), backed by this server's API:
+// retrieval runs live here, and downloads fetch the server's stored copy of each record.
 async function postJSON(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
@@ -577,29 +498,29 @@ async function postJSON(url, body) {
   return data;
 }
 
-$("#sb-run").addEventListener("click", async () => {
-  $("#sb-run").disabled = true;
-  $("#sb-status").textContent = "Running on the server: retrieving evidence and verifying every proposal…";
-  try {
-    const r = await postJSON("/api/sandbox/run", { n: Number($("#sb-n").value) });
-    $("#sb-result").innerHTML = renderRun(r, { download });
-    $("#sb-status").textContent = `Done: fresh run ${r.run_id}.`;
-  } catch (err) { $("#sb-status").textContent = ""; $("#sb-result").innerHTML = `<div class="err">${esc(err.message)}</div>`; }
-  $("#sb-run").disabled = false;
-});
-$("#sb-q").addEventListener("change", pickQuestion);
-$("#sb-presets").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-preset]"); if (!b) return;
-  $("#sb-claim").value = JSON.parse($("#sb-presets").dataset.presets)[Number(b.dataset.preset)];
-});
-$("#sb-verify").addEventListener("click", async () => {
-  $("#sb-verify").disabled = true; $("#sb-vstatus").textContent = "Verifying…";
-  try {
-    const v = await postJSON("/api/sandbox/verify", { qid: $("#sb-q").value, claim: $("#sb-claim").value.trim() });
-    $("#sb-vresult").innerHTML = renderVerify(v, { download }); $("#sb-vstatus").textContent = "";
-  } catch (err) { $("#sb-vstatus").textContent = ""; $("#sb-vresult").innerHTML = `<div class="err">${esc(err.message)}</div>`; }
-  $("#sb-verify").disabled = false;
-});
+const sbBackend = {
+  state: { ready: false, model: false, modelPending: true, progress: null, error: null },
+  listeners: new Set(),
+  subscribe(fn) { this.listeners.add(fn); },
+  emit() { this.listeners.forEach((fn) => fn()); },
+  cases: () => fetch("/api/sandbox/cases").then((r) => r.json()),
+  evidence: () => null,
+  trial: (qid) => postJSON("/api/sandbox/trial", { qid }),
+  verify: (qid, claim) => postJSON("/api/sandbox/verify", { qid, claim }),
+  run: ({ n, seed }) => postJSON("/api/sandbox/run", { n, seed }),
+  download: (r) => { location.href = `/api/sandbox/runs/${encodeURIComponent(r.run_id)}?download=1`; },
+};
+
+async function loadSandbox() {
+  if (sbLoaded) return;
+  sbLoaded = true;
+  SandboxUI.mountTrial($("#sb-trial"), sbBackend, { initial: "q28", featured: [
+    { qid: "q28", label: "Travel per diem" }, { qid: "q21", label: "Outage length" }, { qid: "q35", label: "Mk3 top speed" },
+    { qid: "q19", label: "Speed under load" }, { qid: "q02", label: "Charge time" }, { qid: "q09", label: "Atlas language" }] });
+  SandboxUI.mountBatch($("#sb-batch"), sbBackend);
+  const b = await fetch("/api/sandbox/benchmark").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  $("#sb-bench").innerHTML = b ? SandboxUI.renderBenchmark(b.summary) : "No recorded benchmark on this server.";
+}
 
 init();
 </script>

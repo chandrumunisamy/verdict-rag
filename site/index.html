@@ -3,159 +3,217 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verdict: verification sandbox</title>
-<meta name="description" content="Live demo of Verdict, a RAG engine that verifies every answer before showing it. The verification runs in your browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235b5bd6' d='M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z'/%3E%3C/svg%3E">
+<title>Verdict · catching wrong RAG answers</title>
+<meta name="description" content="Verdict checks every RAG answer against its sources before showing it. Try to get a wrong answer past it, live in your browser.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181a'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="sandbox.css">
 <style>
-:root {
-  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
-  --text: #16181d; --muted: #5d6573; --faint: #8a93a3;
-  --accent: #5b5bd6; --accent-soft: #ececfd;
-  --ok: #1f8a4c; --ok-soft: #e4f5ea; --warn: #a86400; --warn-soft: #fdf1dc;
-  --bad: #c2362f; --bad-soft: #fbe7e6;
-  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
-  --radius: 12px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1115; --surface: #171a21; --surface-2: #1e222b; --border: #2a2f3a;
-    --text: #e8eaee; --muted: #a2a9b6; --faint: #727a88;
-    --accent: #8b8bf5; --accent-soft: #262748;
-    --ok: #4cc27f; --ok-soft: #173325; --warn: #e9a23b; --warn-soft: #3a2c14;
-    --bad: #f0716a; --bad-soft: #3d1d1c; --shadow: none;
-  }
-}
 * { box-sizing: border-box; }
-html, body { margin: 0; }
-body { background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-button, input, select, textarea { font: inherit; color: inherit; }
-a { color: var(--accent); }
-.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
-header.top { display: flex; align-items: center; gap: 12px; padding: 18px 0 10px; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
-.brand svg { width: 26px; height: 26px; color: var(--accent); }
-.tagline { color: var(--muted); }
-.pill { margin-left: auto; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
-.dot.on { background: var(--ok); } .dot.bad { background: var(--bad); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
-.card h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
-.muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 13px; }
-.lead { font-size: 16px; }
-.where { margin: 10px 0 0; padding-left: 18px; }
-.where li { margin: 4px 0; }
-.live { background: var(--ok-soft); color: var(--ok); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
-.recorded { background: var(--warn-soft); color: var(--warn); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
-.off { background: var(--surface-2); color: var(--muted); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
-.btn { padding: 8px 16px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
-.btn:disabled { opacity: .55; cursor: default; }
-.ghost { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; color: var(--muted); text-decoration: none; }
-.ghost:hover { border-color: var(--accent); color: var(--text); }
-.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-.controls select, .controls input { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); max-width: 100%; }
-#sb-q { width: 100%; }
-#sb-seed { width: 140px; }
-textarea#sb-claim { width: 100%; min-height: 64px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
-.toolbar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.tblwrap { overflow-x: auto; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
-.tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.tbl th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
-.tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.acc { color: var(--ok); font-weight: 700; white-space: nowrap; }
-.rej { color: var(--bad); font-weight: 700; white-space: nowrap; }
-.why { font-size: 12px; color: var(--faint); }
-.meta-grid { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 8px 0; }
-.meta-grid b { color: var(--text); font-family: var(--mono); }
-.case { border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
-.case > summary { cursor: pointer; padding: 10px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.case > div { padding: 0 12px 12px; }
-.hit { border-left: 4px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
-.hit .h { font-weight: 600; }
-.err { border: 1px solid var(--bad); background: var(--bad-soft); color: var(--bad); padding: 12px 14px; border-radius: var(--radius); margin-top: 12px; }
-.bar { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin-top: 8px; max-width: 420px; }
-.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; margin-bottom: 6px; flex-wrap: wrap; }
-.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-size: 14px; }
-.seg button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
-code, .mono { font-family: var(--mono); font-size: 12.5px; }
-.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; font-size: 13px; }
-.kv > :nth-child(odd) { color: var(--muted); }
-.kv > :nth-child(even) { overflow-wrap: anywhere; }
-pre.cmd { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 12.5px; }
-[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--v-bg); color: var(--v-text);
+  font: 16px/1.55 "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--v-bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.top.scrolled { border-bottom-color: var(--v-border); }
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; text-decoration: none; }
+.brand svg { width: 24px; height: 24px; }
+.top nav { display: flex; gap: 22px; font-size: 14px; }
+.top nav a { text-decoration: none; color: var(--v-muted); }
+.top nav a:hover { color: var(--v-text); }
+.status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--v-muted); white-space: nowrap; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--v-warn); box-shadow: 0 0 0 3px var(--v-warn-soft); }
+.status.is-live i { background: var(--v-ok); box-shadow: 0 0 0 3px var(--v-ok-soft); }
+.status.is-bad i { background: var(--v-bad); box-shadow: 0 0 0 3px var(--v-bad-soft); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 56px; align-items: center; padding: 48px 0 40px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--v-muted); margin: 0 0 16px; }
+h1 { font-size: clamp(34px, 4.6vw, 50px); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; margin: 0; text-wrap: balance; }
+.lede { font-size: 18px; line-height: 1.55; color: var(--v-muted); margin: 22px 0 0; max-width: 34em; text-wrap: pretty; }
+.cta { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+.cta a { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; }
+.cta .primary { background: var(--v-text); color: var(--v-bg); }
+.cta .secondary { border: 1px solid var(--v-border-strong); }
+.cta .primary:hover { opacity: .88; } .cta .secondary:hover { border-color: var(--v-text); }
+.cta svg { width: 16px; height: 16px; }
+.figure { background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 20px; padding: 26px; box-shadow: var(--v-shadow); margin: 0; }
+.figure h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; letter-spacing: 0; }
+.figure .sub { font-size: 13px; color: var(--v-muted); margin: 0 0 20px; }
+.figure .v-bar { grid-template-columns: 104px minmax(0, 1fr) 74px; font-size: 14px; }
+.figure .v-bar-track { height: 14px; border-radius: 7px; }
+.figure .v-bar-track i { border-radius: 7px; }
+.figure .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--v-border); }
+.figure .facts b { color: var(--v-text); display: block; font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.figure .facts b span { font-size: 14px; color: var(--v-faint); font-weight: 500; }
+.figure .facts div { font-size: 13px; color: var(--v-muted); line-height: 1.35; }
+
+/* sections */
+section { padding: 44px 0; }
+.section-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.025em; font-weight: 700; margin: 0; }
+.section-head p { color: var(--v-muted); margin: 8px 0 0; max-width: 40em; }
+.panel { background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 20px; padding: 28px; box-shadow: var(--v-shadow); }
+#try { padding-top: 4px; }
+#try .section-head { margin-bottom: 18px; }
+
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--v-surface-2); border: 1px solid var(--v-border); }
+.seg button { border: 0; background: transparent; color: var(--v-muted); font: inherit; font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--v-surface); color: var(--v-text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+/* how it works */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: step; }
+.steps li { counter-increment: step; background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 16px; padding: 20px; }
+.steps li::before { content: counter(step, decimal-leading-zero); font-family: var(--v-mono); font-size: 12px; color: var(--v-faint); }
+.steps h3 { font-size: 16px; margin: 10px 0 6px; letter-spacing: -.01em; }
+.steps p { margin: 0; font-size: 14px; color: var(--v-muted); line-height: 1.5; }
+.where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 36px; }
+.where h3 { font-size: 14px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+.where h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.where .live h3::before { background: var(--v-ok); }
+.where .rec h3::before { background: var(--v-warn); }
+.where .off h3::before { background: var(--v-faint); }
+.where p { margin: 0; font-size: 14px; color: var(--v-muted); line-height: 1.55; }
+.prov { margin-top: 32px; border-top: 1px solid var(--v-border); padding-top: 16px; }
+.prov summary { cursor: pointer; color: var(--v-muted); font-size: 14px; width: fit-content; }
+.prov summary:hover { color: var(--v-text); }
+.prov dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; font-size: 13.5px; margin: 16px 0 0; }
+.prov dt { color: var(--v-muted); }
+.prov dd { margin: 0; overflow-wrap: anywhere; }
+.prov code { font-family: var(--v-mono); font-size: 12.5px; }
+
+footer { border-top: 1px solid var(--v-border); margin-top: 24px; padding: 40px 0 56px; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: start; }
+footer h3 { font-size: 15px; margin: 0 0 10px; }
+footer pre { margin: 0; background: var(--v-surface); border: 1px solid var(--v-border); border-radius: 12px; padding: 14px 16px; font: 13px/1.7 var(--v-mono); overflow-x: auto; color: var(--v-text); }
+footer pre span { color: var(--v-faint); }
+footer .links { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+footer .links a { color: var(--v-muted); text-decoration: none; }
+footer .links a:hover { color: var(--v-text); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 36px; padding: 40px 0 36px; }
+  .steps { grid-template-columns: 1fr 1fr; }
+  .where { grid-template-columns: 1fr; gap: 18px; }
+  footer .wrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .top .wrap { gap: 14px; }
+  .top nav { display: none; }
+  .lede { font-size: 16.5px; }
+  .panel { padding: 18px 16px; border-radius: 16px; }
+  section { padding: 40px 0; }
+  .steps { grid-template-columns: 1fr; }
+  .figure { padding: 20px; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 3 6v6c0 5 3.8 9.7 9 10 5.2-.3 9-5 9-10V6l-9-4Zm-1.2 14.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"/></svg>
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="var(--v-bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Verdict
+    </a>
+    <nav aria-label="Sections"><a href="#try">Try it</a><a href="#benchmark">Benchmark</a><a href="#how">How it works</a><a href="https://github.com/chandrumunisamy/verdict-rag">GitHub</a></nav>
+    <span class="status" id="status" role="status"><i></i><span>Starting</span></span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">RAG answer verification</p>
+        <h1>Catching wrong answers before a RAG system shows them.</h1>
+        <p class="lede">Every question below has one correct answer and several convincing wrong ones. Two independent checks decide which one a user would see, live in your browser.</p>
+        <div class="cta">
+          <a class="primary" href="#try">Try to fool it</a>
+          <a class="secondary" href="https://github.com/chandrumunisamy/verdict-rag"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Source code</a>
+        </div>
+      </div>
+      <figure class="figure" id="hero-figure">
+        <h2>Wrong answers that reached the user</h2>
+        <p class="sub">Benchmark: 43 questions, 5 random runs, this page's model</p>
+        <div id="hero-bars"></div>
+        <div class="facts" id="hero-facts"></div>
+      </figure>
     </div>
-    <span class="tagline">RAG that puts every answer on trial</span>
-    <span class="pill" id="status"><span class="dot"></span>Loading Python…</span>
-  </header>
-
-  <div class="card">
-    <h3>What this page tests</h3>
-    <div class="lead">Verdict's core claim: <b>given the same evidence, the verifier accepts a correct answer, rejects a plausible but wrong change, and abstains when the knowledge base has no answer.</b></div>
-    <div class="small muted" style="margin-top:8px">Each question gets 3 proposed answers in random order: the correct one plus 2 wrong changes (a number, unit, product, qualifier, outdated version, injected instruction…), or 3 made-up answers when the documents don't contain the answer. The first proposal a verifier accepts is what a user would see; if it accepts none, the system abstains. Two verifiers see identical evidence: deterministic rules and an NLI (natural language inference) model. The shipped verdict needs both to accept.</div>
-    <ul class="where small">
-      <li><span class="live">LIVE</span> on every click, in your browser: choosing questions and proposals (seeded random), the rule checker, the NLI model, scoring and metrics. The Python code is the repository's own, run by <a href="https://pyodide.org">Pyodide</a>; the model runs in ONNX Runtime Web.</li>
-      <li><span class="recorded">RECORDED</span> the evidence passages for each question (retrieved offline by the BM25 + embeddings + cross-encoder index; the Python server retrieves the same passages) and the benchmark tables.</li>
-      <li><span class="off">NOT HERE</span> the full Claude pipeline (Clerk, Advocate, Skeptic, Judge) needs an Anthropic API key: <a href="#local">run it locally</a>.</li>
-    </ul>
-    <div class="small faint" style="margin-top:8px">No server, no sign-in, no API key, no tracking. Network requests: this site's files, Pyodide and Transformers.js from cdn.jsdelivr.net, and the model (96 MB with its tokenizer, then cached by your browser) from huggingface.co. Source: <a href="https://github.com/chandrumunisamy/verdict-rag">github.com/chandrumunisamy/verdict-rag</a>.</div>
-    <div id="load" class="small muted" style="margin-top:10px"></div>
-    <div class="bar" id="load-bar"><i></i></div>
   </div>
 
-  <div class="card">
-    <h3>1 · Run a fresh sandbox run <span class="live">LIVE</span></h3>
-    <div class="controls">
-      <label class="small muted" for="sb-n">Questions</label>
-      <select id="sb-n"><option value="4" selected>4 (about 15 s)</option><option value="8">8 (about 30 s)</option><option value="16">16</option><option value="43">all 43 (2-3 min)</option></select>
-      <label class="small muted" for="sb-seed">Seed</label>
-      <input id="sb-seed" inputmode="numeric" placeholder="random" aria-label="Seed (optional)">
-      <button class="btn" id="sb-run" disabled>Run fresh sandbox run</button>
-      <span class="small muted" id="sb-status"></span>
+  <section id="try">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>Judge one question</h2><p>Click any answer to see the evidence sentence and the scores behind its verdict.</p></div>
+      </div>
+      <div class="panel"><div id="trial"></div></div>
     </div>
-    <div class="small faint" style="margin-top:6px">Leave the seed empty for a new random workload. The same seed gives the same proposals here and in <code>python -m verdict</code>, so any run can be reproduced on the server.</div>
-    <div id="sb-result"></div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h3>2 · Verify your own claim <span class="live">LIVE</span></h3>
-    <div class="controls"><select id="sb-q" aria-label="Question"></select></div>
-    <div class="controls" id="sb-presets"></div>
-    <textarea id="sb-claim" aria-label="Claim to verify" maxlength="400"></textarea>
-    <div class="controls"><button class="btn" id="sb-verify" disabled>Verify claim</button><span class="small muted" id="sb-vstatus"></span></div>
-    <div id="sb-vresult"></div>
-  </div>
+  <section id="batch">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>Run a random batch</h2><p>The benchmark at small scale. Each question gets 3 answers in random order; a user sees the first one that passes, and if none does, Verdict declines.</p></div>
+        <div id="batch-root"></div>
+      </div>
+      <div class="panel" id="batch-panel" hidden><div id="batch-result"></div></div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h3>3 · Benchmark: rules vs model <span class="recorded">RECORDED</span></h3>
-    <div class="seg" id="bench-tabs"></div>
-    <div id="sb-bench" class="small muted">Loading…</div>
-  </div>
+  <section id="benchmark">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>Benchmark</h2><p>Rules alone, the NLI model alone, and both together, on identical evidence and identical answers.</p></div>
+        <div class="seg" id="bench-tabs" role="group" aria-label="Which build"></div>
+      </div>
+      <div class="panel"><div id="bench"></div></div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h3>4 · Check what this page runs</h3>
-    <div class="kv" id="facts"><span>Loading…</span><span></span></div>
-  </div>
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head"><div><h2>How it works</h2></div></div>
+      <ol class="steps">
+        <li><h3>Retrieve</h3><p>Hybrid search (BM25 and embeddings, reranked by a cross-encoder) finds the five most relevant passages.</p></li>
+        <li><h3>Propose</h3><p>The correct answer plus plausible wrong variants, each tagged with exactly what was changed.</p></li>
+        <li><h3>Check twice</h3><p>Rules compare numbers, units, names and negation sentence by sentence. An NLI model scores whether any sentence entails the answer.</p></li>
+        <li><h3>Decide</h3><p>An answer is shown only if both checks pass it. If none passes, Verdict declines to answer.</p></li>
+      </ol>
+      <div class="where">
+        <div class="live"><h3>Live in your browser</h3><p>The repository's own Python sandbox code, run by Pyodide, and the NLI model (8-bit, ONNX Runtime Web). Every click is computed fresh.</p></div>
+        <div class="rec"><h3>Recorded</h3><p>The evidence passages, retrieved offline by the same pipeline (the local app retrieves live), and the benchmark tables.</p></div>
+        <div class="off"><h3>Not on this page</h3><p>The full LLM pipeline that drafts, cross-examines and judges answers needs an API key. Run it locally.</p></div>
+      </div>
+      <details class="prov"><summary>What exactly runs here</summary><dl id="facts"><dt>Loading</dt><dd></dd></dl></details>
+    </div>
+  </section>
+</main>
 
-  <div class="card" id="local">
-    <h3>Run the full system locally</h3>
-    <div class="small">The local server runs everything on this page live, including retrieval, plus the Claude pipeline if you add an API key. Python 3.10+:</div>
-    <pre class="cmd">git clone https://github.com/chandrumunisamy/verdict-rag && cd verdict-rag
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
+<footer>
+  <div class="wrap">
+    <div>
+      <h3>Run the full system locally</h3>
+<pre>git clone https://github.com/chandrumunisamy/verdict-rag && cd verdict-rag
+python -m venv .venv && source .venv/bin/activate   <span># Windows: .venv\Scripts\activate</span>
 pip install -r requirements.txt
-python -m verdict serve        # http://127.0.0.1:8000, Verification sandbox tab
-python -m verdict sandbox      # re-run the recorded benchmark</pre>
+python -m verdict serve                              <span># http://127.0.0.1:8000</span></pre>
+    </div>
+    <div class="links">
+      <a href="https://github.com/chandrumunisamy/verdict-rag">Source on GitHub</a>
+      <a href="https://github.com/chandrumunisamy/verdict-rag#1-verification-sandbox-rules-vs-an-nli-model-measured-offline-and-live">Full results</a>
+      <a href="https://github.com/chandrumunisamy/verdict-rag/blob/main/LICENSE">MIT license</a>
+    </div>
   </div>
-</div>
+</footer>
 
 <script src="sandbox_ui.js"></script>
 <script type="module" src="app.js"></script>

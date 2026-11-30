@@ -105,6 +105,10 @@ async def run_js(n, seed, budget, use_model, versions):
     rec["kind"] = "run"
     return json.dumps(rec)
 
+async def trial_js(qid, use_model, versions):
+    return json.dumps(await core.trial(BY_QID[qid], evidence_for, predict if use_model else None,
+                                       versions=json.loads(versions)))
+
 async def verify_js(qid, claim, use_model, versions):
     return json.dumps(await core.verify_claim(BY_QID[qid], claim, evidence_for, predict if use_model else None,
                                               versions=json.loads(versions)))
@@ -129,6 +133,7 @@ self.onmessage = async ({ data: m }) => {
     let out;
     if (m.type === "run") out = await pyodide.globals.get("run_js")(m.n, m.seed ?? null, m.budget ?? 3, useModel, versions());
     else if (m.type === "verify") out = await pyodide.globals.get("verify_js")(m.qid, m.claim, useModel, versions());
+    else if (m.type === "trial") out = await pyodide.globals.get("trial_js")(m.qid, useModel, versions());
     else throw new Error("unknown request " + m.type);
     post({ type: "result", id: m.id, record: JSON.parse(out) });
   } catch (e) {

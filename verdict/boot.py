@@ -15,7 +15,7 @@ import threading
 import time
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
 from .config import Settings
@@ -44,7 +44,7 @@ class LazyApp:
 
     def _boot_app(self) -> FastAPI:
         from .sandbox.runner import load_cases
-        from .server import EXAMPLE_IDS, STATIC
+        from .server import EXAMPLE_IDS, SHARED_STATIC, STATIC
 
         app = FastAPI(title="Verdict (starting)")
         questions = {q["id"]: q for q in load_questions(self.settings.eval_dir / "questions.jsonl")}
@@ -55,9 +55,11 @@ class LazyApp:
         def home():
             return FileResponse(STATIC / "index.html")
 
-        @app.get("/static/sandbox_ui.js", include_in_schema=False)
-        def sandbox_ui():  # shared with the static public demo (verdict/site.py)
-            return FileResponse(STATIC / "sandbox_ui.js", media_type="text/javascript")
+        @app.get("/static/{name}", include_in_schema=False)
+        def shared_static(name: str):  # the sandbox UI, shared with the public demo (verdict/site.py)
+            if name not in SHARED_STATIC:
+                raise HTTPException(404)
+            return FileResponse(STATIC / name, media_type=SHARED_STATIC[name])
 
         @app.get("/api/status")
         def status() -> dict[str, Any]:

@@ -4,6 +4,8 @@
 
 **[Live demo: chandrumunisamy.github.io/verdict-rag](https://chandrumunisamy.github.io/verdict-rag/)**: no install, no sign-in, no API key. It runs the verification sandbox (below) inside your browser; [what is live and what is recorded](#public-demo-what-is-live-what-is-recorded).
 
+[![The public demo: one question, the correct answer next to convincing wrong ones, judged live by rules and an NLI model](docs/demo.png)](https://chandrumunisamy.github.io/verdict-rag/)
+
 Most RAG demos retrieve some passages, ask an LLM, and hope. Verdict treats each answer like a court case. It gathers evidence with hybrid search, quarantines documents that try to give the model orders, and splits the draft answer into individual claims. Each claim is cross-examined against a verbatim quote, and then plain code (not the LLM) checks every quote and every number. Only claims that survive make it into the final answer (the live UI shows draft claims as *pending* while they are being checked). When sources contradict each other (an old policy vs. its replacement, a customer email vs. the postmortem), Verdict says so and explains which source wins.
 
 > **Status, honestly.** Built with an AI coding assistant and reviewed in three rounds. A self-audit found 26 problems (24 fixed with tests or measurements; 2 need a real end-to-end run). An external review by a different model (GPT Astra 6.2) then found more, including **a real hole in the number audit** (a fabricated price can pass it; being fixed) and an end-to-end grader that would have rewarded wrong answers (rebuilt). A third round measured the verifier on its own in a **verification sandbox** (right and wrong answers on identical evidence, [results below](#1-verification-sandbox-rules-vs-an-nli-model-measured-offline-and-live)) and found two integration errors before blaming the model. The full Claude pipeline has **not yet been measured end to end** (needs paid API calls). Full write-up: **[docs/SELF_REVIEW.md](docs/SELF_REVIEW.md)**.
@@ -209,12 +211,12 @@ python -m verdict eval scifact                       # external benchmark (downl
 python -m verdict calibrate                          # tune the reranker weight for your corpus
 python -m verdict sandbox                            # verification benchmark: rules vs NLI model (~6 min)
 python -m verdict sandbox --nli browser-q8           # same, with the 8-bit model the public demo runs
-python -m pytest                                     # 145 offline tests
+python -m pytest                                     # 147 offline tests
 python -m verdict serve                              # http://127.0.0.1:8000: live sandbox + retrievers
 python -m verdict site && python -m http.server -d _site 8780   # the public demo, locally
 ```
 
-`serve` answers within about a second and loads the models in the background (about 6 s on a laptop); the sandbox unlocks when they are ready. Each click on **Run fresh sandbox run** gets a new run id and seed and is measured from scratch; **Download this run** fetches the server's stored copy of that record.
+`serve` answers within about a second and loads the models in the background (about 6 s on a laptop); the sandbox unlocks when they are ready. Every check is computed fresh with live retrieval and gets its own id; **Download JSON** fetches the server's stored copy of that record.
 
 With an Anthropic API key (`cp .env.example .env` and fill it in):
 
@@ -234,7 +236,7 @@ docker build -t verdict . && docker run -p 8000:8000 -e ANTHROPIC_API_KEY=$ANTHR
 
 ### The web UI
 
-- **Verification sandbox** (opens first without an API key): fresh sandbox runs with live retrieval, "verify your own claim" against any question's evidence, and the recorded benchmark. The same page runs in the browser on the public demo.
+- **Verification sandbox** (opens first without an API key): one question at a time (every prepared answer judged by both checks, plus any answer you type), random batches scored like the benchmark, and the recorded benchmark. These are the same components as the public demo (`static/sandbox_ui.js`), backed by the server's API instead of the browser.
 - **Trial**: the answer streams in live (Server-Sent Events). Supported claims are highlighted; rejected ones are struck through as *withheld*, with the verifier's quote, match score and audit notes ("32 is computed (22 + 10)", "number 500 does not appear in the cited evidence"). Conflicts appear as side-by-side cards with the ruling. Quarantined passages show in red with the reason. A timeline shows each stage; evidence cards show BM25 rank, dense rank, relevance and version links. Click any `[S3]` citation to open the source with the passage highlighted. **Download trial record** exports the full audit trail as JSON.
 - **vs naive RAG**: the same question through both systems, side by side.
 - **Retrievers**: BM25, dense, RRF and RRF + cross-encoder in four columns, colour-coded by document, with superseded and quarantined passages marked. Works offline.
@@ -294,12 +296,12 @@ verdict/
   server.py            FastAPI + SSE, concurrency cap, cancellation, audit log
   boot.py              fast start: serves the page at once, loads models in the background
   site.py              builds the static public demo (python -m verdict site)
-  static/index.html    single-page UI (no build step); static/sandbox_ui.js shared with the demo
+  static/index.html    single-page UI (no build step); static/sandbox_ui.js + sandbox.css: the sandbox components, shared with the demo
 site/                  public demo page: app.js (UI), worker.js (Pyodide + ONNX Runtime Web)
 data/corpus/           21-document fictional knowledge base (incl. one attack)
 eval/                  45 labelled questions (11 types) with reference answers, 32 paraphrases,
                        sandbox_cases.jsonl (right and wrong answers), RUBRIC.md, results/
-tests/                 145 offline tests (incl. checks on the labels themselves)
+tests/                 147 offline tests (incl. checks on the labels themselves)
 deploy/                parity check (browser vs Python), cold-start timer
 docs/SELF_REVIEW.md    flaws found (self-audit + external review) and their status
 docs/OWNER_TASK_AUDIT_FIX.md  the open number-audit bug, written up as a task

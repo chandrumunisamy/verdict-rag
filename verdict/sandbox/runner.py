@@ -26,6 +26,7 @@ from ..evaluation import load_questions
 from ..retrieval import HybridIndex
 from .core import APPROACHES, BUDGET, metrics, model_decision, pool, premises, proposals_for, rules_verify  # noqa: F401  (re-exported)
 from .core import run as core_run
+from .core import trial as core_trial
 from .core import verify_claim as core_verify_claim
 
 
@@ -86,6 +87,14 @@ def run(index: HybridIndex, model: ModelVerifier | None, cases: list[dict[str, A
                                 seed=seed, sample=sample, versions=versions, budget=budget))
 
 
+def trial(index: HybridIndex, model: ModelVerifier | None, case: dict[str, Any],
+          versions: dict[str, str] | None = None) -> dict[str, Any]:
+    """Every prepared proposal for one question, with live retrieval."""
+    if hasattr(index.reranker, "clear_cache"):
+        index.reranker.clear_cache()
+    return asyncio.run(core_trial(case, _live_evidence(index), model.predict if model else None, versions=versions))
+
+
 def verify_claim(index: HybridIndex, model: ModelVerifier | None, case: dict[str, Any], claim: str,
                  versions: dict[str, str] | None = None) -> dict[str, Any]:
     return asyncio.run(core_verify_claim(case, claim, _live_evidence(index), model.predict if model else None,
@@ -100,4 +109,4 @@ def save(result: dict[str, Any], directory: Path) -> Path:
 
 
 __all__ = ["APPROACHES", "BUDGET", "ModelVerifier", "gather_evidence", "load_cases", "metrics", "pool",
-           "proposals_for", "rules_verify", "run", "save", "verify_claim"]
+           "proposals_for", "rules_verify", "run", "save", "trial", "verify_claim"]
