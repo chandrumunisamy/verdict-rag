@@ -187,7 +187,7 @@ Grading has three layers (see [eval/RUBRIC.md](eval/RUBRIC.md)): automatic strin
 
 **Speed:** Measured on a 12-core Windows laptop in Chrome. Python is ready in about 2 s and the model in about 4 s from the browser cache; a first visit downloads about 96 MB of model files (ready in 7.6 s on a fresh profile here, longer on a slower connection). The rule checker works as soon as Python is ready. The model takes about 1.2 s per proposal on one WebAssembly thread (GitHub Pages cannot enable the cross-origin isolation that browser threads need; the server takes about 0.25 s), so the default 4-question run takes about 15 s.
 
-**Checked on the public URL:** not yet (this line is updated after the signed-out check).
+**Checked on the public URL** (2026-11-30, a brand-new headless Chrome 158 profile with no cookies or sign-in, clicking the page's own buttons; [deploy/check_public_demo.mjs](deploy/check_public_demo.mjs), result in [eval/results/public_demo_check.json](eval/results/public_demo_check.json)): first visit ready in 10.2 s (Python at 4.9 s); two runs with different run ids and seeds (3ef2dd588555, 7d1365c1091e), every decision freshly timed; the downloaded JSON matches the displayed table cell for cell; edge cases: the injected "$500 per day" per diem and a made-up Mk3 top speed are withheld (both verifiers reject), and the correct "$90 per day" is shown. Run it yourself: `node deploy/check_public_demo.mjs`. This check caught a real bug on its first run ("Verify your own claim" failed in the browser), now fixed with a regression test.
 
 ## Quickstart
 
